@@ -1,1 +1,8 @@
-{ "name": "firmamento", "private": true, "type": "module", "engines": { "node": "22.x" } }
+{
+  "name": "tienda-firmamento",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": { "build": "node construir.mjs" },
+  "dependencies": { "sharp": "^0.34.0" }
+}

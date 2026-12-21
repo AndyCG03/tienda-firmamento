@@ -104,8 +104,8 @@ void main(){
   o=vec4(col,1.);
 }`;
 
-export function crearCielo(canvas, percha, urls, { quieto = false } = {}) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+export function crearCielo(canvas, percha, urls, { quieto = false, forzar = false, alListo } = {}) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !forzar });
   if (!gl) return null;
 
   const programa = (fs) => {
@@ -143,7 +143,8 @@ export function crearCielo(canvas, percha, urls, { quieto = false } = {}) {
   }
   const capaA = textura(gl.LINEAR, gl.CLAMP_TO_EDGE), capaB = textura(gl.LINEAR, gl.CLAMP_TO_EDGE), fbo = gl.createFramebuffer();
 
-  const prendas = urls.map((url) => {
+  const cargas = [];
+  const prendas = urls.map((url, i) => {
     const t = textura(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -156,13 +157,13 @@ export function crearCielo(canvas, percha, urls, { quieto = false } = {}) {
       };
       im.onerror = ok;
     });
-    im.src = url;
+    if (i) cargas.push(() => (im.src = url)); else im.src = url; // las demás prendas esperan a que la portada esté lista
     return { t, lista };
   });
 
   let W = 0, H = 0, w = 0, h = 0, escala = 0.5, caja = [0, 0, 1], sol = [0.2, 0.86], suelo = 0.12;
-  let actual = 0, siguiente = 0, mezcla = 0, sucio = true, activo = true, cuadro = 0, previo = 0, reloj = 14, lentos = 0, vistos = 0, cada = 2, turno = 0;
-  const mouse = [0, 0], meta = [0, 0];
+  let actual = 0, siguiente = 0, mezcla = 0, sucio = true, activo = true, cuadro = 0, previo = 0, reloj = 14, lentos = 0, vistos = 0, cada = 2, turno = 0, estreno = true, muyLentos = 0;
+  const mouse = [0, 0], meta = [0, 0]; let cargada = false, pintados = 0;
 
   function medir() {
     const r = canvas.getBoundingClientRect(); if (!r.width) return;
@@ -194,19 +195,26 @@ export function crearCielo(canvas, percha, urls, { quieto = false } = {}) {
     gl.uniform2f(final.u.R, W, H); gl.uniform1f(final.u.T, reloj); gl.uniform4f(final.u.C, ...caja, 0); gl.uniform2fv(final.u.M, mouse);
     gl.uniform2fv(final.u.S, sol); gl.uniform1f(final.u.X, mezcla); gl.uniform1f(final.u.K, suelo);
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
+    if (estreno && cargada) { estreno = false; alListo?.(); (window.requestIdleCallback || setTimeout)(() => cargas.forEach((f) => f())); }
   }
 
   function ciclo(ahora) {
     cuadro = 0; if (!activo || document.hidden) return;
     const dt = Math.min(0.05, (ahora - previo) / 1000 || 0.016);
-    if (previo && vistos++ > 20 && cada < 6) { // si el equipo va lento, baja la resolución de las nubes
+    // equipo sin aceleración gráfica: se deja el cielo quieto en vez de gastar batería
+    if (previo && !quieto && !forzar && ahora - previo > 140) { if (++muyLentos > 5) quieto = true; } else if (muyLentos) muyLentos -= 0.5;
+    if (previo && vistos++ > 20) { // si el equipo va lento, baja la resolución de las nubes
       lentos = ahora - previo > 30 ? lentos + 1 : Math.max(0, lentos - 0.5);
-      if (lentos > 24) { if (escala > 0.22) escala *= 0.75; else cada += 2; lentos = 0; vistos = 0; medir(); }
+      if (lentos > 24) { if (escala > 0.22) escala *= 0.75; else if (cada < 6) cada += 2; else quieto = true; lentos = 0; vistos = 0; medir(); }
     }
     previo = ahora;
     if (!quieto) { reloj += dt; for (const i of [0, 1]) mouse[i] += (meta[i] - mouse[i]) * Math.min(1, dt * 3); }
     if (siguiente !== actual) { mezcla += quieto ? 1 : dt / 1.3; if (mezcla >= 1) { actual = siguiente; mezcla = 0; } sucio = true; }
-    if (!quieto || sucio) { sucio = false; pintar(); }
+    if (!quieto || sucio) {
+      sucio = false; const mide = !forzar && pintados < 4 && cargada, t0 = performance.now(); pintar();
+      // mide el costo real de los primeros cuadros (el primero no cuenta: compila); si es alto, el cielo queda quieto
+      if (mide && ++pintados > 1) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); if (performance.now() - t0 > 150) quieto = true; }
+    }
     if (!quieto || siguiente !== actual || sucio) pedir();
   }
   const pedir = () => { if (!cuadro) cuadro = requestAnimationFrame(ciclo); };
@@ -215,8 +223,8 @@ export function crearCielo(canvas, percha, urls, { quieto = false } = {}) {
   document.addEventListener('visibilitychange', () => { previo = 0; vistos = 0; pedir(); });
   new ResizeObserver(() => { medir(); pedir(); }).observe(canvas);
   new IntersectionObserver(([e]) => { activo = e.isIntersecting; previo = 0; vistos = 0; if (activo) { medir(); pedir(); } }).observe(canvas);
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); activo = false; document.documentElement.classList.add('sin-gl'); });
-  prendas.forEach((p) => p.lista.then(pedir));
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); activo = false; document.documentElement.classList.remove('con-gl'); });
+  prendas.forEach((p, i) => p.lista.then(() => { if (!i) cargada = true; sucio = true; pedir(); }));
 
   return {
     lista: prendas[0].lista,

@@ -1,19 +1,19 @@
 # Tienda Firmamento
 
-Sitio estático más una sola función (`api/pagar.js`), que solo se usa al abrir la pantalla de pago.
+## Cambiar productos, precios o datos
+Edita `catalogo.json`:
+- `tienda`: nombre, WhatsApp (con lada, por ejemplo `525512345678`), Instagram, envío y plazos. Si compras un dominio, agrega `"dominio": "tudominio.mx"`.
+- `productos`: nombre, precio, tallas, versículo y materiales. Agrega `"agotado": true` para dejar de vender uno sin borrarlo.
+- Cuando los datos sean reales, cambia `"muestra": true` a `false`. Se quitan los avisos de muestra y Google ya puede mostrar la tienda.
 
-## Qué editar
-Todo está en `catalogo.json`:
-- `tienda`: nombre, WhatsApp (con lada, por ejemplo `525512345678`), Instagram, costo de envío y plazos.
-- `productos`: nombre, precio, tallas, versículo y materiales. Las fotos van en `img/` con el `id` del producto: `id.webp` (1120×1400) e `id-m.webp` (600×750).
-- Cuando los datos sean reales, cambia `"muestra": true` a `false` y se quitan los avisos de muestra.
+## Cambiar fotos
+Sube la foto a `fotos/` con el `id` del producto como nombre, en vertical (4:5) y de al menos 1200×1500: `fotos/gorra-estrella.jpg`. Sirve JPG, PNG o WebP; si ya había una con otro formato, bórrala. Al publicar se convierte sola a WebP en tres tamaños y se crea la imagen para WhatsApp. Los recortes de la portada, con fondo transparente, van en `fotos/recortes/`.
 
-## Publicar cambios
-El proyecto de Vercel descarga la rama `main` de este repositorio cada vez que compila. Después de editar aquí, abre el proyecto en Vercel, Deployments, y toca **Redeploy** (sin usar la caché).
+## Publicar
+Vercel descarga la rama `main` de este repositorio cada vez que compila. Después de editar: proyecto en Vercel, Deployments, menú del último, **Redeploy**.
 
-## Conexiones
-- **Mercado Pago**: en Vercel, Settings, Environment Variables, agrega `MP_ACCESS_TOKEN` con el Access Token de producción y vuelve a desplegar.
-- **WhatsApp**: llena `whatsapp` en `catalogo.json`.
+## Mercado Pago
+En Vercel, Settings, Environment Variables, agrega `MP_ACCESS_TOKEN` y haz Redeploy. Prueba una compra con las credenciales de prueba antes de abrir.
 
-## Antes de abrir
-Completa el aviso de privacidad (nombre legal, domicilio y contacto) en `app.js`, y haz una compra de prueba con las credenciales de prueba de Mercado Pago.
+## Probar en tu computadora
+`npm install && npm run build` deja el sitio en `.vercel/output`.
