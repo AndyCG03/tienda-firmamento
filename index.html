@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath fill='%23b8862b' d='M0-12 1.3-3.1 5.3-5.3 3.1-1.3 9 0 3.1 1.3 5.3 5.3 1.3 3.1 0 12-1.3 3.1-5.3 5.3-3.1 1.3-9 0-3.1-1.3-5.3-5.3-1.3-3.1z'/%3E%3C/svg%3E">
 <link rel="preload" href="/fuentes/marcellus.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/estilos.css">
-<link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/piezas.js"><link rel="modulepreload" href="/cielo.js">
+<link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/piezas.js"><link rel="modulepreload" href="/cielo.js"><link rel="modulepreload" href="/estrellas.js">
 <link rel="preload" href="/catalogo.json" as="fetch" crossorigin>
 </head>
 <body>
@@ -63,7 +63,7 @@
 
   <section class="tuya" id="tuya">
     <div><h2>Diseña la tuya</h2><p>Elige la prenda y el color, arrastra tus fotos, escribe tu versículo y mira cómo queda por delante y por detrás.</p><a class="boton" href="/disena">Empezar mi diseño</a></div>
-    <div class="tuya-prendas"><img src="/img/tuya-1.webp" alt="Playera blanca con un corazón y el texto Dios es amor" width="640" height="800" loading="lazy"><img src="/img/tuya-2.webp" alt="Sudadera azul noche con unas alas y un versículo de Isaías" width="640" height="800" loading="lazy"><img src="/img/tuya-3.webp" alt="Playera color durazno con un amanecer y el texto Sea la luz" width="640" height="800" loading="lazy"></div>
+    <div class="tuya-prendas" tabindex="0" role="group" aria-label="Ejemplos de prendas diseñadas"><img src="/img/tuya-1.webp" alt="Playera blanca con un corazón y el texto Dios es amor" width="640" height="800" loading="lazy"><img src="/img/tuya-2.webp" alt="Sudadera azul noche con unas alas y un versículo de Isaías" width="640" height="800" loading="lazy"><img src="/img/tuya-3.webp" alt="Playera color durazno con un amanecer y el texto Sea la luz" width="640" height="800" loading="lazy"></div>
   </section>
 
   <section class="aguila" id="aguila">
@@ -83,10 +83,12 @@
 
   <section class="noche" id="noche">
     <canvas id="estrellas" aria-hidden="true"></canvas>
-    <div class="noche-texto">
-      <h2>Él cuenta el número de las estrellas; á todas ellas llama por sus nombres.</h2>
-      <p><cite>Salmo 147:4</cite></p>
-      <form id="nombrar"><label for="tu-nombre">Escribe tu nombre en el cielo</label><div><input id="tu-nombre" maxlength="14" autocomplete="given-name" placeholder="Tu nombre"><button class="boton oro">Encender</button></div></form>
+    <div class="noche-texto"><h2>Él cuenta el número de las estrellas; á todas ellas llama por sus nombres.</h2><p><cite>Salmo 147:4</cite></p></div>
+    <div id="noche-cielo"></div>
+    <div class="noche-pie">
+      <form id="nombrar"><label for="tu-nombre">Escribe tu nombre y míralo en el cielo</label><div><input id="tu-nombre" maxlength="14" autocomplete="given-name" autocapitalize="words" enterkeyhint="go" placeholder="Tu nombre"><button class="boton oro">Encender</button></div></form>
+      <div id="noche-listo" hidden><button class="boton claro" id="noche-playera">Llevarlo en una playera</button><button class="boton noche-linea" id="noche-guardar">Guardar imagen</button></div>
+      <p class="noche-dicho" id="noche-dicho" role="status"></p>
     </div>
     <a class="noche-producto" href="/p/playera-estrellas"><img src="/img/playera-estrellas-480.webp" alt="" width="480" height="600" loading="lazy"><span id="noche-dato"></span></a>
   </section>
