@@ -29,7 +29,6 @@ export async function montar(V, { personaliza, tienda, avisar, agregar, quieto, 
       <div class="cierre"><div><b id="precio"></b><small id="detalle-precio"></small></div><button class="boton" id="terminar">Elegir talla</button></div></aside>
     <input type="file" id="archivo" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/heic,image/avif,image/gif" multiple hidden><dialog id="revisar" class="cajon" aria-label="Revisa tu diseño"></dialog></div>`;
   const lienzo = $('#prenda3'), escena = $('#escena'), caja = $('#caja'), gl = crearPrenda(lienzo), tela = document.createElement('canvas');
-  if (!gl) escena.classList.add('plano');
 
   /* ---------- Dibujo ---------- */
   let pidiendo = 0;
@@ -37,11 +36,8 @@ export async function montar(V, { personaliza, tienda, avisar, agregar, quieto, 
   async function cuadro() {
     pidiendo = 0; if (!viva || !sucio) return; sucio = false; const r = escena.getBoundingClientRect(); if (!r.width) return;
     const k = Math.min(2, devicePixelRatio || 1), w = Math.round(Math.min(1400, r.width * k)), h = Math.round(w * 1.25); dibujarLado(capas(), L().cm, Math.round(Math.min(1400, Math.max(420, L().area[2] * w * 1.35))), 900, tela);
-    if (gl) await gl.pintar(L(), doc.color, tela, w, h).catch(() => avisar('No se pudo cargar la prenda. Revisa tu conexión.')); else plano(w, h);
+    await gl.pintar(L(), doc.color, tela, w, h).catch(() => avisar('No se pudo cargar la prenda. Revisa tu conexión.'));
     colocar();
-  }
-  function plano(w, h) { // sin WebGL: silueta de color y diseño encima
-    lienzo.width = w; lienzo.height = h; const x = lienzo.getContext('2d'), a = L().area; x.fillStyle = doc.color; x.fillRect(a[0] * w - 20, a[1] * h - 20, a[2] * w + 40, a[3] * h + 40); x.drawImage(tela, a[0] * w, a[1] * h, a[2] * w, a[3] * h);
   }
   const px = () => { const r = escena.getBoundingClientRect(), a = L().area; return { r, x: a[0] * r.width, y: a[1] * r.height, k: (a[2] * r.width) / U }; };
   function colocar() {
