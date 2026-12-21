@@ -11,8 +11,15 @@ export function armarPedido(renglones, datos) {
   if (!Array.isArray(renglones) || !renglones.length || renglones.length > 40) return null;
   const items = [];
   for (const r of renglones) {
+    const cantidad = Number(r?.cantidad), pers = String(r?.id ?? '').startsWith('disena-') && datos.personaliza?.activo && datos.personaliza.prendas.find((x) => 'disena-' + x.id === r.id);
+    if (pers) { // prenda personalizada: base más el costo del segundo lado
+      const lados = Number(r.lados), talla = pers.tallas.length ? r.talla : '';
+      if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 20 || !(lados >= 1 && lados <= pers.lados.length && Number.isInteger(lados)) || (pers.tallas.length && !pers.tallas.includes(talla)) || !/^D-[A-Z0-9]{6,16}$/.test(r.diseno ?? '')) return null;
+      const color = texto(r.color, 24).replace(/[^\p{L}\d #]/gu, '');
+      items.push({ title: `${pers.nombre} personalizada ${r.diseno}, ${color}${talla ? `, talla ${talla}` : ''}, ${lados} ${lados > 1 ? 'lados' : 'lado'}`, unit_price: (pers.precio + pers.ladoExtra * (lados - 1)).toFixed(2), quantity: cantidad });
+      continue;
+    }
     const p = datos.productos.find((x) => x.id === r?.id);
-    const cantidad = Number(r?.cantidad);
     if (!p || p.agotado || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > 20) return null;
     if (p.tallas.length && !p.tallas.includes(r.talla)) return null;
     items.push({ title: p.nombre + (p.tallas.length ? `, talla ${r.talla}` : ''), unit_price: p.precio.toFixed(2), quantity: cantidad });
@@ -24,7 +31,7 @@ export function armarPedido(renglones, datos) {
 }
 
 export function GET() {
-  return json({ listo: Boolean(process.env.MP_ACCESS_TOKEN) });
+  return json({ listo: Boolean(process.env.MP_ACCESS_TOKEN), archivos: Boolean(process.env.BLOB_READ_WRITE_TOKEN) });
 }
 
 export async function POST(request) {

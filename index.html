@@ -29,7 +29,7 @@
 <a class="saltar" href="#ropa">Ir a los productos</a>
 <header id="barra">
   <a class="marca" href="/"><svg class="lleno"><use href="#i-estrella"/></svg><span data-nombre>Firmamento</span></a>
-  <nav aria-label="Principal"><a href="/ropa">Ropa</a><a href="/materiales">Materiales</a><a href="/catalogo">Ver todo</a><a href="/envios">Envíos y cambios</a></nav>
+  <nav aria-label="Principal"><a href="/ropa">Ropa</a><a href="/materiales">Materiales</a><a href="/disena">Diseña la tuya</a><a href="/catalogo">Ver todo</a><a href="/envios">Envíos y cambios</a></nav>
   <div class="acciones">
     <button id="abrir-buscar" aria-label="Buscar"><svg><use href="#i-buscar"/></svg></button>
     <a class="ico" href="/favoritos" aria-label="Favoritos"><svg><use href="#i-corazon"/></svg></a>
@@ -59,6 +59,11 @@
     <div class="titulo"><h2>Ropa que da testimonio</h2><a href="/ropa">Ver toda</a></div>
     <div class="rejilla" id="rejilla-ropa"></div>
     <p class="muestra" data-muestra>Catálogo de muestra: fotos, precios y materiales se cambian por los de tu tienda.</p>
+  </section>
+
+  <section class="tuya" id="tuya">
+    <div><h2>Diseña la tuya</h2><p>Elige la prenda y el color, arrastra tus fotos, escribe tu versículo y mira cómo queda por delante y por detrás.</p><a class="boton" href="/disena">Empezar mi diseño</a></div>
+    <div class="tuya-prendas"><img src="/img/tuya-1.webp" alt="Playera blanca con un corazón y el texto Dios es amor" width="640" height="800" loading="lazy"><img src="/img/tuya-2.webp" alt="Sudadera azul noche con unas alas y un versículo de Isaías" width="640" height="800" loading="lazy"><img src="/img/tuya-3.webp" alt="Playera color durazno con un amanecer y el texto Sea la luz" width="640" height="800" loading="lazy"></div>
   </section>
 
   <section class="aguila" id="aguila">
@@ -92,14 +97,14 @@
 <footer>
   <div class="pie">
     <a class="marca" href="/"><svg class="lleno"><use href="#i-estrella"/></svg><span data-nombre>Firmamento</span></a>
-    <nav aria-label="Pie de página"><a href="/catalogo">Catálogo</a><a href="/favoritos">Favoritos</a><a href="/envios">Envíos y cambios</a><a href="/tallas">Guía de tallas</a><a href="/privacidad">Aviso de privacidad</a><span id="redes"></span></nav>
+    <nav aria-label="Pie de página"><a href="/catalogo">Catálogo</a><a href="/disena">Diseña la tuya</a><a href="/favoritos">Favoritos</a><a href="/envios">Envíos y cambios</a><a href="/tallas">Guía de tallas</a><a href="/privacidad">Aviso de privacidad</a><span id="redes"></span></nav>
     <p>Hecho en México. Versículos: Reina-Valera 1909.</p>
   </div>
 </footer>
 
 <dialog id="carrito" class="cajon" aria-label="Carrito"></dialog>
 <dialog id="buscador" aria-label="Buscar productos"><form method="dialog"><svg><use href="#i-buscar"/></svg><input id="q" type="search" placeholder="Busca por prenda o versículo" aria-label="Buscar" autocomplete="off"><button aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></form><div id="resultados"></div></dialog>
-<dialog id="menu" class="cajon" aria-label="Menú"><form method="dialog"><button class="cerrar" aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></form><nav><a href="/ropa">Ropa</a><a href="/materiales">Materiales</a><a href="/catalogo">Ver todo</a><a href="/favoritos">Favoritos</a><a href="/envios">Envíos y cambios</a><a href="/tallas">Guía de tallas</a></nav></dialog>
+<dialog id="menu" class="cajon" aria-label="Menú"><form method="dialog"><button class="cerrar" aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></form><nav><a href="/ropa">Ropa</a><a href="/materiales">Materiales</a><a href="/disena">Diseña la tuya</a><a href="/catalogo">Ver todo</a><a href="/favoritos">Favoritos</a><a href="/envios">Envíos y cambios</a><a href="/tallas">Guía de tallas</a></nav></dialog>
 <div id="aviso" role="status"></div>
 <script type="module" src="/app.js"></script>
 </body>

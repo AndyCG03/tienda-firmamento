@@ -18,14 +18,20 @@ const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
   if (!visto && !quieto && entrada && !location.search) { g.classList.add('va'); const fin = () => g.remove(); g.addEventListener('click', fin); setTimeout(fin, 2300); } else g.remove();
 }
 
-const { tienda, productos } = await (await fetch('/catalogo.json')).json();
+const { tienda, productos, personaliza } = await (await fetch('/catalogo.json')).json();
 const de = (id) => productos.find((p) => p.id === id);
+// Renglón del carrito: producto del catálogo o prenda personalizada
+const art = (r) => {
+  if (!r.diseno) { const p = de(r.id); return p && !p.agotado ? { ...p, img: `/img/${p.id}-480.webp`, href: `/p/${p.id}`, nota: r.talla ? `Talla ${r.talla}` : p.grupo } : null; }
+  const p = personaliza?.activo && personaliza.prendas.find((x) => 'disena-' + x.id === r.id); if (!p) return null;
+  return { id: r.id, nombre: `${p.nombre} a tu gusto`, precio: p.precio + p.ladoExtra * (r.lados - 1), img: r.mini, href: `/disena?d=${r.diseno}`, nota: [r.color, r.talla && `talla ${r.talla}`, r.lados > 1 && 'dos lados'].filter(Boolean).join(', '), clave: r.diseno, verso: 'Todo lo que hagáis, hacedlo de ánimo, como al Señor.', cita: 'Colosenses 3:23' };
+};
 const pieza = (p, op) => armarPieza(p, { gustos, ...op });
 
 /* ---------- Estado ---------- */
-let carrito = leer('firmamento.carrito', []).filter((r) => de(r.id) && !de(r.id).agotado && r.cantidad > 0);
+let carrito = leer('firmamento.carrito', []).filter((r) => art(r) && r.cantidad > 0);
 let gustos = leer('firmamento.gustos', []).filter(de);
-const subtotal = () => carrito.reduce((s, r) => s + de(r.id).precio * r.cantidad, 0);
+const subtotal = () => carrito.reduce((s, r) => s + art(r).precio * r.cantidad, 0);
 const envio = () => (!carrito.length || subtotal() >= tienda.envioGratisDesde ? 0 : tienda.costoEnvio);
 
 $$('[data-nombre]').forEach((n) => (n.textContent = tienda.nombre));
@@ -130,24 +136,21 @@ function pintarCarrito() {
   const falta = tienda.envioGratisDesde - subtotal(), c = $('#carrito');
   c.innerHTML = `<header><h2>Tu carrito</h2><form method="dialog"><button class="cerrar" aria-label="Cerrar">${ico('cerrar')}</button></form></header>` + (carrito.length
     ? `<div class="sube">${falta > 0 ? `Te faltan <b>${pesos(falta)}</b> para el envío gratis.` : '<b>Tu envío es gratis.</b>'}<i style="--a:${Math.min(100, (subtotal() / tienda.envioGratisDesde) * 100)}%"></i></div>
-      <ul>${carrito.map((r, i) => { const p = de(r.id); return `<li><img src="/img/${e(p.id)}-480.webp" alt="" width="84" height="105"><a href="/p/${e(p.id)}">${e(p.nombre)}</a><b>${pesos(p.precio * r.cantidad)}</b><small>${r.talla ? `Talla ${e(r.talla)}` : e(p.grupo)}</small>${cantidad(r.cantidad, `data-renglon="${i}"`)}<button class="quitar" data-quitar="${i}" aria-label="Quitar ${e(p.nombre)}">Quitar</button></li>`; }).join('')}</ul>
+      <ul>${carrito.map((r, i) => { const p = art(r); return `<li><img src="${e(p.img)}" alt="" width="84" height="105"><a href="${e(p.href)}">${e(p.nombre)}</a><b>${pesos(p.precio * r.cantidad)}</b><small>${e(p.nota)}</small>${cantidad(r.cantidad, `data-renglon="${i}"`)}<button class="quitar" data-quitar="${i}" aria-label="Quitar ${e(p.nombre)}">Quitar</button></li>`; }).join('')}</ul>
       <footer>${sumas()}<a class="boton" href="/pagar">Continuar al pago</a></footer>`
     : `<div class="vacio" style="padding:30px 22px"><p>Aún no agregas nada.</p><a class="boton" href="/catalogo">Ver el catálogo</a></div>`);
 }
 const sumas = () => `<div><p class="suma"><span>Subtotal</span><span>${pesos(subtotal())}</span></p><p class="suma"><span>Envío</span><span>${envio() ? pesos(envio()) : 'Gratis'}</span></p><p class="suma total"><span>Total</span><span>${pesos(subtotal() + envio())} MXN</span></p></div>`;
-function agregar(id, talla, n, desde) {
-  const r = carrito.find((c) => c.id === id && c.talla === talla); if (r) r.cantidad = Math.min(20, r.cantidad + n); else carrito.push({ id, talla, cantidad: n });
-  const llegar = () => { guardarCarrito(); const c = $('#cuenta'); c.classList.remove('late'); void c.offsetWidth; c.classList.add('late'); avisar('Agregado al carrito'); };
-  if (quieto || !desde) return llegar();
-  const a = desde.getBoundingClientRect(), b = $('#abrir-carrito').getBoundingClientRect(), s = document.createElement('div');
-  s.className = 'chispa'; s.innerHTML = ico('estrella', 'lleno'); document.body.append(s);
-  const x0 = a.left + a.width / 2 - 13, y0 = a.top + a.height / 2 - 13, x1 = b.left + 9, y1 = b.top + 9;
-  s.animate([0, 0.25, 0.5, 0.75, 1].map((t) => ({ transform: `translate(${x0 + (x1 - x0) * t + Math.sin(t * Math.PI) * -70}px,${y0 + (y1 - y0) * t * t ** 0.2}px) rotate(${t * 270}deg) scale(${1.5 - t * 0.9})`, opacity: t < 1 ? 1 : 0.2 })), { duration: 850, easing: 'cubic-bezier(.4,0,.3,1)' }).finished.then(() => { s.remove(); llegar(); });
+async function agregar(nuevo, desde, origen) {
+  const r = !nuevo.diseno && carrito.find((c) => c.id === nuevo.id && c.talla === nuevo.talla); if (r) r.cantidad = Math.min(20, r.cantidad + nuevo.cantidad); else carrito.push(nuevo);
+  guardar('firmamento.carrito', carrito); const a = art(nuevo), alto = $('#abrir-carrito').getBoundingClientRect();
+  if (!quieto) { try { const { empacar } = await import('./empaque.js'); const i = new Image(); i.src = a.img; await Promise.race([i.decode().catch(() => {}), new Promise((ok) => setTimeout(ok, 700))]); await empacar({ img: a.img, origen: origen?.getBoundingClientRect(), destino: alto, ...(nuevo.diseno ? { verso: a.verso, cita: a.cita } : a.tipo === 'ropa' ? { verso: 'Vestíos pues, como escogidos de Dios.', cita: 'Colosenses 3:12' } : { verso: 'Todas vuestras cosas sean hechas con caridad.', cita: '1 Corintios 16:14' }) }); } catch {} }
+  guardarCarrito(); const c = $('#cuenta'); c.classList.remove('late'); void c.offsetWidth; c.classList.add('late'); avisar('Agregado al carrito'); desde?.focus?.({ preventScroll: true });
 }
 
 /* ---------- Vistas ---------- */
 const V = $('#vista');
-let grupo = '', orden = 'nuevo';
+let grupo = '', orden = 'nuevo', desmontar = null, almacen = false;
 const vistas = {
   catalogo(ruta = location.pathname) { V.innerHTML = catalogo(ruta, { productos, gustos, grupo, orden }); },
   favoritos() {
@@ -164,6 +167,13 @@ const vistas = {
   privacidad() {
     V.innerHTML = `<div class="prosa"><h1>Aviso de privacidad</h1><p style="margin-top:18px">${e(tienda.nombre)} usa tu nombre, correo, teléfono y dirección solo para cobrar, preparar y entregar tu pedido, y para responderte si nos escribes.</p><p>El pago se procesa en Mercado Pago. No vemos ni guardamos los datos de tu tarjeta.</p><p>Tu carrito y tus favoritos se guardan en tu propio navegador. Puedes pedir acceso, corrección o eliminación de tus datos cuando quieras.</p>${tienda.muestra ? '<p class="muestra">Borrador. Antes de abrir, agrega el nombre legal del responsable, su domicilio y un medio de contacto.</p>' : ''}</div>`;
   },
+  async disena() {
+    V.innerHTML = '<div class="estudio"><p class="invita">Preparando tu estudio…</p></div>';
+    if (!$('link[href="/disena.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/disena.css'; const ok = new Promise((f) => (l.onload = l.onerror = f)); document.head.append(l); await ok; }
+    const { montar } = await import('./disena.js'); if (location.pathname !== '/disena') return;
+    const cerrar = await montar(V, { personaliza, tienda, avisar, quieto, editar: new URLSearchParams(location.search).get('d'), agregar: (r, b) => agregar(r, b, $('#prenda3')) });
+    if (location.pathname !== '/disena') cerrar(); else desmontar = cerrar;
+  },
   pagar() {
     if (!carrito.length) { V.innerHTML = `<h1>Pago</h1><div class="vacio"><p>Tu carrito está vacío.</p><a class="boton" href="/catalogo">Ver el catálogo</a></div>`; return; }
     const estados = 'Aguascalientes,Baja California,Baja California Sur,Campeche,Chiapas,Chihuahua,Ciudad de México,Coahuila,Colima,Durango,Estado de México,Guanajuato,Guerrero,Hidalgo,Jalisco,Michoacán,Morelos,Nayarit,Nuevo León,Oaxaca,Puebla,Querétaro,Quintana Roo,San Luis Potosí,Sinaloa,Sonora,Tabasco,Tamaulipas,Tlaxcala,Veracruz,Yucatán,Zacatecas'.split(',');
@@ -173,7 +183,7 @@ const vistas = {
       <section><h2>Dirección de envío</h2><div class="campos">${campo('calle', 'Calle y número', 'autocomplete="address-line1" required')}${campo('colonia', 'Colonia', 'autocomplete="address-line2" required', 'm')}${campo('cp', 'Código postal', 'inputmode="numeric" maxlength="5" autocomplete="postal-code" required', 'm')}${campo('ciudad', 'Ciudad o municipio', 'autocomplete="address-level2" required', 'm')}
         <div class="campo m"><label for="estado">Estado</label><select id="estado" name="estado" autocomplete="address-level1" required><option value="">Elige tu estado</option>${estados.map((s) => `<option>${s}</option>`).join('')}</select><p class="error" hidden></p></div>${campo('referencias', 'Referencias para el repartidor (opcional)')}</div></section>
       <section><h2>Forma de pago</h2><div class="medios" id="medios"><p>Buscando formas de pago…</p></div></section></div>
-      <aside class="resumen"><h2>Tu pedido</h2><ul>${carrito.map((r) => { const p = de(r.id); return `<li><img src="/img/${e(p.id)}-480.webp" alt="" width="52" height="65"><span>${r.cantidad} × ${e(p.nombre)}${r.talla ? `, ${e(r.talla)}` : ''}</span><b>${pesos(p.precio * r.cantidad)}</b></li>`; }).join('')}</ul>${sumas()}<button class="boton" disabled>Confirmar pedido</button><p class="error" id="fallo" role="alert" hidden></p></aside></form>`;
+      <aside class="resumen"><h2>Tu pedido</h2><ul>${carrito.map((r) => { const p = art(r); return `<li><img src="${e(p.img)}" alt="" width="52" height="65"><span>${r.cantidad} × ${e(p.nombre)}${r.diseno || r.talla ? `, ${e(p.nota.toLowerCase())}` : ''}</span><b>${pesos(p.precio * r.cantidad)}</b></li>`; }).join('')}</ul>${sumas()}<button class="boton" disabled>Confirmar pedido</button><p class="error" id="fallo" role="alert" hidden></p></aside></form>`;
     medios();
   },
   gracias() {
@@ -186,11 +196,15 @@ const vistas = {
     const t = estado === 'pendiente' ? ['Tu pago está pendiente', 'Mercado Pago nos avisa cuando se acredite. Si elegiste OXXO, paga con la ficha que te dieron.'] : estado ? ['Gracias por tu compra', 'Recibimos el aviso de Mercado Pago. Te escribiremos con tu guía de envío.'] : wa ? ['Un último paso', 'Envíanos el pedido por WhatsApp y te confirmamos el total y la forma de pago.'] : ['Pedido de prueba listo', 'Todavía no hay una forma de pago conectada, así que no se envió ni se cobró nada. Así se verá el pedido:'];
     V.innerHTML = `<div class="gracias"><h1>${t[0]}</h1><p>${t[1]}</p><pre id="texto-pedido"></pre>${wa ? `<a class="boton" href="${e(wa)}">Enviar por WhatsApp</a>` : '<a class="boton" href="/">Volver al inicio</a>'}</div>`;
     $('#texto-pedido').textContent = o.texto;
+    if (o.disenos?.length) { // sin almacén conectado, el cliente comparte sus archivos de impresión
+      const c = document.createElement('div'); c.className = 'disenos'; c.innerHTML = '<h2>Archivos de tu diseño</h2><p>Guárdalos y envíalos junto con tu pedido para que lo imprimamos.</p><p class="muestra">Preparando tus archivos…</p>'; $('#texto-pedido').after(c);
+      import('./disena.js').then(async ({ archivosDe }) => { for (const id of o.disenos) for (const a of await archivosDe(id, personaliza)) { const b = document.createElement('button'); b.className = 'boton claro'; b.textContent = `Guardar ${a.lado} (${id})`; b.onclick = async () => { const f = new File([a.blob], a.nombre, { type: a.blob.type }); if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { return await navigator.share({ files: [f] }); } catch { return; } } const l = document.createElement('a'); l.href = URL.createObjectURL(a.blob); l.download = a.nombre; l.click(); }; c.append(b); } c.querySelector('.muestra')?.remove(); });
+    }
   },
 };
 
 async function medios() {
-  let mp = false; try { const r = await fetch('/api/pagar', { signal: AbortSignal.timeout(6000) }); mp = r.ok && (await r.json()).listo; } catch {}
+  let mp = false; try { const r = await fetch('/api/pagar', { signal: AbortSignal.timeout(6000) }); if (r.ok) { const j = await r.json(); mp = j.listo; almacen = j.archivos; } } catch {}
   const m = $('#medios'); if (!m) return; const L = [];
   if (mp) L.push(['mp', 'Mercado Pago', 'Tarjeta, OXXO, transferencia SPEI o saldo.']);
   if (tienda.whatsapp) L.push(['wa', 'Acordar por WhatsApp', 'Te mandamos los datos para transferir o depositar.']);
@@ -207,12 +221,19 @@ function revisar(c) {
 async function confirmar(f) {
   const campos = $$('.campo input,.campo select', f), d = {}; let malo; for (const c of campos) { const v = revisar(c); if (v === null) malo ??= c; else d[c.name] = v; } if (malo) return malo.focus();
   const folio = 'F-' + Date.now().toString(36).toUpperCase(), medio = f.elements.medio.value, b = $('.boton', f);
-  const texto = [`Pedido ${folio}`, ...carrito.map((r) => `${r.cantidad} × ${de(r.id).nombre}${r.talla ? `, talla ${r.talla}` : ''}: ${pesos(de(r.id).precio * r.cantidad)}`), `Envío: ${envio() ? pesos(envio()) : 'gratis'}`, `Total: ${pesos(subtotal() + envio())} MXN`, '', d.nombre, `${d.calle}, ${d.colonia}`, `${d.cp} ${d.ciudad}, ${d.estado}`, ...(d.referencias ? [d.referencias] : []), `Tel. ${d.telefono}`, d.correo].join('\n');
-  try { sessionStorage.setItem('pedido', JSON.stringify({ folio, texto })); } catch {}
+  const disenos = [...new Set(carrito.map((r) => r.diseno).filter(Boolean))], ligas = [];
+  if (disenos.length && almacen) {
+    const antes = b.textContent; b.disabled = true; b.textContent = 'Guardando tus diseños…'; $('#fallo').hidden = true;
+    try { const { archivosDe } = await import('./disena.js'); for (const id of disenos) for (const a of await archivosDe(id, personaliza)) { const r = await fetch(`/api/diseno?id=${id}&lado=${a.lado}`, { method: 'POST', headers: { 'content-type': a.blob.type }, body: a.blob }), j = await r.json(); if (!r.ok) throw new Error(j.error); ligas.push(`${id} ${a.lado}: ${j.url}`); } }
+    catch { b.disabled = false; b.textContent = antes; const p = $('#fallo'); p.textContent = 'No pudimos guardar tus diseños. Revisa tu conexión e intenta de nuevo.'; p.hidden = false; return; }
+    b.disabled = false; b.textContent = antes;
+  }
+  const texto = [`Pedido ${folio}`, ...carrito.map((r) => `${r.cantidad} × ${art(r).nombre}${r.diseno ? ` (${r.diseno}), ${art(r).nota}` : r.talla ? `, talla ${r.talla}` : ''}: ${pesos(art(r).precio * r.cantidad)}`), `Envío: ${envio() ? pesos(envio()) : 'gratis'}`, `Total: ${pesos(subtotal() + envio())} MXN`, '', d.nombre, `${d.calle}, ${d.colonia}`, `${d.cp} ${d.ciudad}, ${d.estado}`, ...(d.referencias ? [d.referencias] : []), `Tel. ${d.telefono}`, d.correo, ...(ligas.length ? ['', 'Archivos de impresión:', ...ligas] : [])].join('\n');
+  try { sessionStorage.setItem('pedido', JSON.stringify({ folio, texto, disenos: ligas.length ? [] : disenos })); } catch {}
   if (medio === 'mp') {
     b.disabled = true; b.textContent = 'Abriendo Mercado Pago…'; $('#fallo').hidden = true;
     try {
-      const r = await fetch('/api/pagar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folio, cliente: d, renglones: carrito }) }), j = await r.json();
+      const r = await fetch('/api/pagar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folio, cliente: d, renglones: carrito.map(({ mini, ...r }) => r) }) }), j = await r.json();
       if (!r.ok) throw new Error(j.error); location.href = j.url;
     } catch (x) { b.disabled = false; b.textContent = 'Pagar con Mercado Pago'; const p = $('#fallo'); p.textContent = x.message && !/fetch|JSON/i.test(x.message) ? x.message : 'No hay conexión con el pago. Revisa tu internet e intenta de nuevo.'; p.hidden = false; }
     return;
@@ -228,17 +249,18 @@ function leerRuta() {
   if (r === '/') return { r, vista: null };
   if (id !== false) return { r, vista: de(id) ? 'producto' : 'perdida', p: de(id) };
   if (SECCIONES[r]) return { r, vista: 'catalogo' };
-  return { r, vista: ['favoritos', 'envios', 'tallas', 'privacidad', 'pagar', 'gracias'].includes(r.slice(1)) ? r.slice(1) : 'perdida' };
+  return { r, vista: ['disena', 'favoritos', 'envios', 'tallas', 'privacidad', 'pagar', 'gracias'].includes(r.slice(1)) ? r.slice(1) : 'perdida' };
 }
 function ruta({ primera = false, volver = false } = {}) {
   const { r, vista, p } = leerRuta(), alto = alturas.get(r) ?? 0; if (aqui && aqui !== r) grupo = '';
   const seccion = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
   $$('dialog[open]').forEach((d) => d.close());
   const cambiar = () => {
+    desmontar?.(); desmontar = null;
     $('#vista-inicio').hidden = !!vista; V.hidden = !vista;
     document.documentElement.style.scrollBehavior = 'auto';
     if (vista) vistas[vista](p);
-    document.title = `${p ? p.nombre : vista ? $('h1', V)?.textContent : TITULO} | ${tienda.nombre}`;
+    document.title = `${p ? p.nombre : vista === 'disena' ? 'Diseña tu playera' : vista ? $('h1', V)?.textContent : TITULO} | ${tienda.nombre}`;
     if (volver) scrollTo(0, alto); else if (!vista && seccion) seccion.scrollIntoView(); else if (!primera) scrollTo(0, 0);
     if (vista && !primera) V.focus({ preventScroll: true });
     requestAnimationFrame(() => (document.documentElement.style.scrollBehavior = '')); alDesplazar();
@@ -253,6 +275,7 @@ function ir(destino) {
   const u = new URL(destino, location.href); alturas.set(aqui, scrollY);
   const blanco = u.pathname === location.pathname && u.hash && document.getElementById(u.hash.slice(1));
   if (blanco) { $$('dialog[open]').forEach((d) => d.close()); blanco.focus({ preventScroll: true }); return blanco.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth' }); }
+  if (u.pathname === '/disena' && u.search && location.pathname === '/disena') { location.href = u; return; }
   if (u.href !== location.href) history.pushState(null, '', u); ruta();
 }
 addEventListener('popstate', () => { ruta({ volver: true }); });
@@ -289,13 +312,13 @@ async function compartir() {
   if (navigator.share) { try { await navigator.share({ title, url }); } catch {} return; }
   try { await navigator.clipboard.writeText(url); avisar('Enlace copiado'); } catch { avisar(url); }
 }
-document.addEventListener('change', (ev) => { if (ev.target.id === 'orden') { orden = ev.target.value; vistas.catalogo(); $('#orden').focus(); } if (ev.target.name === 'talla') $('#falta-talla').hidden = true; });
+document.addEventListener('change', (ev) => { if (ev.target.id === 'orden') { orden = ev.target.value; vistas.catalogo(); $('#orden').focus(); } if (ev.target.name === 'talla') $('#falta-talla')?.setAttribute('hidden', ''); });
 document.addEventListener('focusout', (ev) => { if (ev.target.closest?.('#pago .campo') && ev.target.value) revisar(ev.target); });
 document.addEventListener('submit', (ev) => {
   if (ev.target.id === 'comprar') {
     ev.preventDefault(); const p = de(ev.target.dataset.id), t = new FormData(ev.target).get('talla') ?? '';
     if (p.tallas.length && !t) { $('#falta-talla').hidden = false; $('[name=talla]').focus(); return; }
-    agregar(p.id, t, +$('.cant output', ev.target).textContent, ev.submitter);
+    agregar({ id: p.id, talla: t, cantidad: +$('.cant output', ev.target).textContent }, ev.submitter, $('.ficha .foto img'));
   }
   if (ev.target.id === 'pago') { ev.preventDefault(); confirmar(ev.target); }
 });

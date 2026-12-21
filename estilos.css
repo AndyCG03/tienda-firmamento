@@ -172,3 +172,28 @@ dialog{border:0;padding:0;color:var(--tinta);background:#fff}dialog::backdrop{ba
 /* celular acostado */
 @media(max-height:500px) and (min-width:600px){.portada{min-height:340px;padding:64px var(--margen) 14px;text-align:left;grid-template:minmax(0,1fr) auto/minmax(0,1.1fr) minmax(0,1fr)}.portada-texto{align-self:center;padding:0}h1{font-size:min(6.6vw,3.6rem)}.portada-texto p{margin:10px 0 0;font-size:.95rem}.portada-pie{flex-direction:row}.portada-pie .boton{width:auto;order:0;min-height:44px}.percha{margin:0}.aguila{height:auto}.aguila-fija{position:static;height:auto;padding-block:40px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}#genesis{display:none!important}}
+
+/* Empaque celestial */
+.empaque{position:fixed;inset:0;z-index:95;display:grid;place-items:center;overflow:hidden;cursor:pointer;--c:clamp(150px,40vw,210px)}
+.em-cielo{position:absolute;inset:0;background:linear-gradient(rgba(121,176,234,.94),rgba(214,232,250,.96) 55%,rgba(255,255,255,.98)),#dcebfa}
+.em-centro{position:relative;width:var(--c);height:calc(var(--c)*.78);margin-top:14vh}
+.em-caja{position:absolute;inset:0;transform-origin:50% 100%;filter:drop-shadow(0 26px 26px rgba(23,56,154,.26))}
+.em-caja>i,.em-rayos,.em-ala,.em-chispa{position:absolute;display:block}
+.em-fondo{inset:0;background:linear-gradient(#e6c777,#fff3cf 30%,#fff);border-radius:4px}
+.em-luz{left:4%;right:4%;bottom:86%;height:150%;background:linear-gradient(transparent,rgba(255,240,190,.95));clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);transform-origin:50% 100%;filter:blur(7px)}
+.em-pieza{position:absolute;left:50%;bottom:7%;width:46%;aspect-ratio:4/5;margin-left:-23%}.em-pieza img{width:100%;height:100%;object-fit:cover;border-radius:5px;box-shadow:0 0 0 2px #fff,0 0 34px rgba(255,232,170,.95)}
+.em-frente{inset:8% 0 0;background:linear-gradient(105deg,#fff 20%,#e9f2fc 75%,#d5e5f7);border-radius:3px 3px 6px 6px}
+.em-tapa{left:-4%;right:-4%;top:-7%;height:27%;background:linear-gradient(105deg,#fff 20%,#eef5fd 70%,#d9e8f8);border-radius:5px;box-shadow:0 5px 9px rgba(23,56,154,.17)}
+.em-tapa b{position:absolute;inset:0 calc(50% - 8px);background:linear-gradient(90deg,#d09a33,#f6d98c 45%,#c98f27)}
+.em-liston{background:linear-gradient(90deg,#d09a33,#f6d98c 45%,#c98f27)}.em-liston.v{left:calc(50% - 7.5px);width:15px;top:19%;bottom:0;transform-origin:50% 0}.em-liston.h{left:0;right:0;top:57%;height:15px;background:linear-gradient(#f6d98c,#c98f27)}
+.em-sello{position:absolute;left:50%;top:7%;width:36%;height:auto;fill:#b8862b;stroke:#fff3cf;stroke-width:.6;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 5px rgba(120,80,10,.4))}
+.em-rayos{left:50%;top:20%;width:calc(var(--c)*3.4);aspect-ratio:1;margin:calc(var(--c)*-1.7);background:repeating-conic-gradient(rgba(255,248,220,.95) 0 5deg,transparent 5deg 15deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 66%);mask:radial-gradient(circle,#000 8%,transparent 66%)}
+.em-ala{width:66%;height:auto;aspect-ratio:1/2;top:-62%;fill:#fff;stroke:#e3b85c;stroke-width:.5;filter:drop-shadow(0 6px 10px rgba(23,56,154,.2))}.em-ala.iz{right:90%;transform-origin:100% 78%}.em-ala.de{left:90%;transform-origin:0 78%}
+.em-chispa{left:50%;top:26%;width:var(--t);height:var(--t);color:#d9a63f}.em-chispa svg{width:100%;height:100%;fill:currentColor;stroke:none;display:block}
+.em-verso{position:absolute;left:24px;right:24px;top:clamp(74px,13vh,150px);text-align:center;color:var(--tinta);font:clamp(1.35rem,3.6vw,2.2rem)/1.25 var(--t);text-wrap:balance}.em-verso cite{display:block;font:600 1rem Hanken,sans-serif;margin-top:8px}
+
+/* Portada: diseña la tuya */
+.tuya{position:relative;overflow:hidden;background:linear-gradient(rgba(23,56,154,.0),rgba(23,56,154,.0)),url(/img/cielo.webp) 60% 40%/cover;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:4vw;padding:clamp(48px,6vw,90px) var(--margen)}
+.tuya p{margin:16px 0 26px;max-width:28em;font-size:1.1rem}.tuya-prendas{display:grid;grid-template-columns:repeat(3,1fr);padding:0 3%}.tuya-prendas img{width:142%;max-width:none;margin-left:-21%;filter:drop-shadow(0 24px 24px rgba(23,56,154,.24))}.tuya-prendas img:nth-child(2){translate:0 -7%;z-index:1;scale:1.12;position:relative}
+@media(max-width:760px){.tuya{grid-template-columns:minmax(0,1fr);text-align:center;gap:34px}.tuya p{margin-inline:auto}}
+.disenos{display:grid;gap:10px;width:100%}.disenos button{justify-content:start}
