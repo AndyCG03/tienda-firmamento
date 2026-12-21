@@ -9,6 +9,11 @@ Edita `catalogo.json`:
 ## Cambiar fotos
 Sube la foto a `fotos/` con el `id` del producto como nombre, en vertical (4:5) y de al menos 1200×1500: `fotos/gorra-estrella.jpg`. Sirve JPG, PNG o WebP; si ya había una con otro formato, bórrala. Al publicar se convierte sola a WebP en tres tamaños y se crea la imagen para WhatsApp. Los recortes de la portada, con fondo transparente, van en `fotos/recortes/`.
 
+## Diseña la tuya
+En `catalogo.json`, `personaliza` tiene las prendas, sus precios, el costo del segundo lado (`ladoExtra`), las tallas y los colores de tela. `cm` es el tamaño real de impresión y `area` su lugar en la foto. Las fotos en blanco están en `fotos/bases/`. Pon `"activo": false` para esconderlo.
+
+Los archivos de impresión se guardan en Vercel Blob cuando el proyecto tiene conectado un almacén (Storage, Create, Blob). Llegan a la carpeta `disenos/` con el código del pedido. Si no hay almacén, el cliente los descarga y los manda por WhatsApp.
+
 ## Publicar
 Vercel descarga la rama `main` de este repositorio cada vez que compila. Después de editar: proyecto en Vercel, Deployments, menú del último, **Redeploy**.
 
