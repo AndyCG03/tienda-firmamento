@@ -1,0 +1,26 @@
+{
+  "tienda": {
+    "nombre": "Firmamento",
+    "whatsapp": "",
+    "instagram": "",
+    "costoEnvio": 149,
+    "envioGratisDesde": 1499,
+    "diasEntrega": "3 a 7 días hábiles",
+    "diasCambio": 30,
+    "muestra": true
+  },
+  "productos": [
+    {"id":"rompevientos-valiente","nombre":"Rompevientos Esfuérzate","precio":1690,"tipo":"ropa","grupo":"Chamarras","tallas":["CH","M","G","XG"],"cita":"Josué 1:9","verso":"Mira que te mando que te esfuerces y seas valiente: no temas ni desmayes, porque Jehová tu Dios será contigo en donde quiera que fueres.","detalle":"Blanco perla con hombros azul cobalto. Ligero, con capucha y resorte en puños y cintura.","material":"Poliéster ripstop con acabado repelente al agua"},
+    {"id":"playera-luz","nombre":"Playera Luz del mundo","precio":549,"tipo":"ropa","grupo":"Playeras","tallas":["CH","M","G","XG"],"cita":"Mateo 5:14","verso":"Vosotros sois la luz del mundo: una ciudad asentada sobre un monte no se puede esconder.","detalle":"Corte amplio y estrella de ocho puntas bordada en hilo dorado.","material":"Algodón peinado de 240 g"},
+    {"id":"gorra-estrella","nombre":"Gorra Estrella de la mañana","precio":480,"tipo":"ropa","grupo":"Gorras","tallas":["Única"],"cita":"Apocalipsis 22:16","verso":"Yo soy la raíz y el linaje de David, la estrella resplandeciente, y de la mañana.","detalle":"Estrella dorada con bordado en relieve al frente. Ajuste trasero.","material":"Gabardina de algodón"},
+    {"id":"sudadera-aurora","nombre":"Sudadera Aurora","precio":1090,"tipo":"ropa","grupo":"Sudaderas","tallas":["CH","M","G","XG"],"cita":"Proverbios 4:18","verso":"Mas la senda de los justos es como la luz de la aurora, que va en aumento hasta que el día es perfecto.","detalle":"Teñido degradado de durazno a celeste, como el cielo a las seis de la mañana.","material":"Felpa de algodón, interior afelpado"},
+    {"id":"vestido-manto","nombre":"Vestido Manto de justicia","precio":1290,"tipo":"ropa","grupo":"Vestidos","tallas":["CH","M","G"],"cita":"Isaías 61:10","verso":"En gran manera me gozaré en Jehová, mi alma se alegrará en mi Dios; porque me vistió de vestidos de salud, rodeóme de manto de justicia.","detalle":"Largo midi, manga al codo y una línea dorada bordada en la cintura.","material":"Lino lavado con forro de algodón"},
+    {"id":"sudadera-aguila","nombre":"Sudadera Alas de águila","precio":1190,"tipo":"ropa","grupo":"Sudaderas","tallas":["CH","M","G","XG"],"cita":"Isaías 40:31","verso":"Mas los que esperan á Jehová tendrán nuevas fuerzas; levantarán las alas como águilas; correrán, y no se cansarán; caminarán, y no se fatigarán.","detalle":"Azul celeste, con alas bordadas en blanco y dorado al centro del pecho.","material":"Felpa de algodón de 380 g"},
+    {"id":"playera-estrellas","nombre":"Playera Cuenta las estrellas","precio":590,"tipo":"ropa","grupo":"Playeras","tallas":["CH","M","G","XG"],"cita":"Génesis 15:5","verso":"Mira ahora á los cielos, y cuenta las estrellas, si las puedes contar.","detalle":"Azul noche con una constelación bordada en hilo dorado pálido.","material":"Algodón peinado de 240 g"},
+    {"id":"diario-vision","nombre":"Diario Escribe la visión","precio":420,"tipo":"materiales","grupo":"Papelería","tallas":[],"cita":"Habacuc 2:2","verso":"Escribe la visión, y declárala en tablas, para que corra el que leyere en ella.","detalle":"Pasta de tela celeste, cantos dorados y listón separador. Para tu tiempo a solas con Dios.","material":"192 páginas punteadas, papel de 100 g"},
+    {"id":"vela-lampara","nombre":"Vela Lámpara","precio":340,"tipo":"materiales","grupo":"Hogar","tallas":[],"cita":"Salmo 119:105","verso":"Lámpara es á mis pies tu palabra, y lumbrera á mi camino.","detalle":"Vaso esmerilado con filo dorado. Aroma a mirra y olivo.","material":"Cera de soya, unas 40 horas de luz"},
+    {"id":"termo-agua-viva","nombre":"Termo Agua viva","precio":520,"tipo":"materiales","grupo":"Hogar","tallas":[],"cita":"Juan 4:14","verso":"Mas el que bebiere del agua que yo le daré, para siempre no tendrá sed.","detalle":"Blanco mate con tapa dorada y estrella grabada.","material":"Acero inoxidable de doble pared, 600 ml"},
+    {"id":"taza-manana","nombre":"Taza Nuevas cada mañana","precio":290,"tipo":"materiales","grupo":"Hogar","tallas":[],"cita":"Lamentaciones 3:23","verso":"Nuevas son cada mañana; grande es tu fidelidad.","detalle":"Esmalte celeste en el borde y un amanecer dibujado en dorado.","material":"Cerámica, 350 ml. Lavar a mano"},
+    {"id":"bolsa-vid","nombre":"Bolsa La vid","precio":360,"tipo":"materiales","grupo":"Bolsas","tallas":[],"cita":"Juan 15:5","verso":"Yo soy la vid, vosotros los pámpanos: el que está en mí, y yo en él, éste lleva mucho fruto.","detalle":"Vid bordada en dorado y celeste. Cabe tu Biblia, tu diario y algo más.","material":"Lona de algodón, 38 × 40 cm"}
+  ]
+}
