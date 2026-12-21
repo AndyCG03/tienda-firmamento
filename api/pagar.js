@@ -1,14 +1,13 @@
 // Cobro con Mercado Pago (Checkout Pro, API de Orders).
 // Única función del sitio: todo lo demás es estático. Requiere la variable MP_ACCESS_TOKEN.
 import { randomUUID } from 'node:crypto';
-import datos from '../catalogo.json' with { type: 'json' };
 
 const json = (cuerpo, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const texto = (v, max = 120) => String(v ?? '').trim().slice(0, max);
 
 // Los precios salen siempre del catálogo, nunca de lo que mande el navegador.
-export function armarPedido(renglones) {
+export function armarPedido(renglones, datos) {
   if (!Array.isArray(renglones) || !renglones.length || renglones.length > 40) return null;
   const items = [];
   for (const r of renglones) {
@@ -34,7 +33,10 @@ export async function POST(request) {
 
   let cuerpo;
   try { cuerpo = await request.json(); } catch { return json({ error: 'El pedido llegó incompleto. Vuelve a intentarlo.' }, 400); }
-  const pedido = armarPedido(cuerpo?.renglones);
+  const sitio = new URL(request.url).origin;
+  const datos = await fetch(`${sitio}/catalogo.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!datos) return json({ error: 'No pudimos revisar los precios. Intenta de nuevo en un momento.' }, 502);
+  const pedido = armarPedido(cuerpo?.renglones, datos);
   if (!pedido) return json({ error: 'Un producto del carrito ya no está disponible. Revisa tu carrito.' }, 400);
 
   const c = cuerpo.cliente ?? {};
@@ -47,7 +49,6 @@ export async function POST(request) {
     street_name: texto(c.calle), zip_code: texto(c.cp), neighborhood: texto(c.colonia),
     city: texto(c.ciudad), state: texto(c.estado),
   };
-  const sitio = new URL(request.url).origin;
   const folio = /^[A-Z0-9-]{6,20}$/.test(cuerpo.folio ?? '') ? cuerpo.folio : `F-${Date.now().toString(36).toUpperCase()}`;
   const base = {
     type: 'online',

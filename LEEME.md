@@ -8,6 +8,9 @@ Todo está en `catalogo.json`:
 - `productos`: nombre, precio, tallas, versículo y materiales. Las fotos van en `img/` con el `id` del producto: `id.webp` (1120×1400) e `id-m.webp` (600×750).
 - Cuando los datos sean reales, cambia `"muestra": true` a `false` y se quitan los avisos de muestra.
 
+## Publicar cambios
+El proyecto de Vercel descarga la rama `main` de este repositorio cada vez que compila. Después de editar aquí, abre el proyecto en Vercel, Deployments, y toca **Redeploy** (sin usar la caché).
+
 ## Conexiones
 - **Mercado Pago**: en Vercel, Settings, Environment Variables, agrega `MP_ACCESS_TOKEN` con el Access Token de producción y vuelve a desplegar.
 - **WhatsApp**: llena `whatsapp` en `catalogo.json`.
