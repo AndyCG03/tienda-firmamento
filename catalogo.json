@@ -12,11 +12,12 @@
  "productos": [
   {
    "id": "rompevientos-valiente",
+   "guia": "abrigo",
    "nombre": "Rompevientos Esfuérzate",
    "precio": 1690,
    "tipo": "ropa",
    "grupo": "Chamarras",
-   "tallas": ["CH", "M", "G", "XG"],
+   "tallas": ["ECH", "CH", "M", "G", "EG", "EEG"],
    "cita": "Josué 1:9",
    "verso": "Mira que te mando que te esfuerces y seas valiente: no temas ni desmayes, porque Jehová tu Dios será contigo en donde quiera que fueres.",
    "detalle": "Blanco perla con hombros azul cobalto. Ligero, con capucha y resorte en puños y cintura.",
@@ -24,11 +25,12 @@
   },
   {
    "id": "playera-luz",
+   "guia": "playera",
    "nombre": "Playera Luz del mundo",
    "precio": 549,
    "tipo": "ropa",
    "grupo": "Playeras",
-   "tallas": ["CH", "M", "G", "XG"],
+   "tallas": ["ECH", "CH", "M", "G", "EG", "EEG"],
    "cita": "Mateo 5:14",
    "verso": "Vosotros sois la luz del mundo: una ciudad asentada sobre un monte no se puede esconder.",
    "detalle": "Corte amplio y estrella de ocho puntas bordada en hilo dorado.",
@@ -40,7 +42,7 @@
    "precio": 480,
    "tipo": "ropa",
    "grupo": "Gorras",
-   "tallas": ["Única"],
+   "tallas": ["Unitalla"],
    "cita": "Apocalipsis 22:16",
    "verso": "Yo soy la raíz y el linaje de David, la estrella resplandeciente, y de la mañana.",
    "detalle": "Estrella dorada con bordado en relieve al frente. Ajuste trasero.",
@@ -48,11 +50,12 @@
   },
   {
    "id": "sudadera-aurora",
+   "guia": "abrigo",
    "nombre": "Sudadera Aurora",
    "precio": 1090,
    "tipo": "ropa",
    "grupo": "Sudaderas",
-   "tallas": ["CH", "M", "G", "XG"],
+   "tallas": ["ECH", "CH", "M", "G", "EG", "EEG"],
    "cita": "Proverbios 4:18",
    "verso": "Mas la senda de los justos es como la luz de la aurora, que va en aumento hasta que el día es perfecto.",
    "detalle": "Teñido degradado de durazno a celeste, como el cielo a las seis de la mañana.",
@@ -60,11 +63,12 @@
   },
   {
    "id": "vestido-manto",
+   "guia": "vestido",
    "nombre": "Vestido Manto de justicia",
    "precio": 1290,
    "tipo": "ropa",
    "grupo": "Vestidos",
-   "tallas": ["CH", "M", "G"],
+   "tallas": ["ECH", "CH", "M", "G", "EG", "EEG"],
    "cita": "Isaías 61:10",
    "verso": "En gran manera me gozaré en Jehová, mi alma se alegrará en mi Dios; porque me vistió de vestidos de salud, rodeóme de manto de justicia.",
    "detalle": "Largo midi, manga al codo y una línea dorada bordada en la cintura.",
@@ -72,11 +76,12 @@
   },
   {
    "id": "sudadera-aguila",
+   "guia": "abrigo",
    "nombre": "Sudadera Alas de águila",
    "precio": 1190,
    "tipo": "ropa",
    "grupo": "Sudaderas",
-   "tallas": ["CH", "M", "G", "XG"],
+   "tallas": ["ECH", "CH", "M", "G", "EG", "EEG"],
    "cita": "Isaías 40:31",
    "verso": "Mas los que esperan á Jehová tendrán nuevas fuerzas; levantarán las alas como águilas; correrán, y no se cansarán; caminarán, y no se fatigarán.",
    "detalle": "Azul celeste, con alas bordadas en blanco y dorado al centro del pecho.",
@@ -84,11 +89,12 @@
   },
   {
    "id": "playera-estrellas",
+   "guia": "playera",
    "nombre": "Playera Cuenta las estrellas",
    "precio": 590,
    "tipo": "ropa",
    "grupo": "Playeras",
-   "tallas": ["CH", "M", "G", "XG"],
+   "tallas": ["ECH", "CH", "M", "G", "EG", "EEG"],
    "cita": "Génesis 15:5",
    "verso": "Mira ahora á los cielos, y cuenta las estrellas, si las puedes contar.",
    "detalle": "Azul noche con una constelación bordada en hilo dorado pálido.",
@@ -155,16 +161,43 @@
    "material": "Lona de algodón, 38 × 40 cm"
   }
  ],
+ "guias": {
+  "playera": { "nombre": "Playeras", "tallas": [
+   {"talla": "ECH", "mujer": 26, "hombre": 34, "pecho": [81, 86], "ancho": 50, "largo": 66},
+   {"talla": "CH", "mujer": 28, "hombre": 36, "pecho": [87, 92], "ancho": 53, "largo": 69},
+   {"talla": "M", "mujer": 30, "hombre": 38, "pecho": [93, 98], "ancho": 56, "largo": 72},
+   {"talla": "G", "mujer": 32, "hombre": 40, "pecho": [99, 104], "ancho": 59, "largo": 75},
+   {"talla": "EG", "mujer": 34, "hombre": 42, "pecho": [105, 112], "ancho": 62, "largo": 78},
+   {"talla": "EEG", "mujer": 36, "hombre": 44, "pecho": [113, 120], "ancho": 65, "largo": 81}
+  ] },
+  "abrigo": { "nombre": "Sudaderas y rompevientos", "tallas": [
+   {"talla": "ECH", "mujer": 26, "hombre": 34, "pecho": [81, 86], "ancho": 54, "largo": 64},
+   {"talla": "CH", "mujer": 28, "hombre": 36, "pecho": [87, 92], "ancho": 57, "largo": 67},
+   {"talla": "M", "mujer": 30, "hombre": 38, "pecho": [93, 98], "ancho": 60, "largo": 70},
+   {"talla": "G", "mujer": 32, "hombre": 40, "pecho": [99, 104], "ancho": 63, "largo": 73},
+   {"talla": "EG", "mujer": 34, "hombre": 42, "pecho": [105, 112], "ancho": 66, "largo": 76},
+   {"talla": "EEG", "mujer": 36, "hombre": 44, "pecho": [113, 120], "ancho": 69, "largo": 79}
+  ] },
+  "vestido": { "nombre": "Vestidos", "tallas": [
+   {"talla": "ECH", "mujer": 26, "pecho": [80, 83], "cintura": [61, 64], "largo": 118},
+   {"talla": "CH", "mujer": 28, "pecho": [84, 88], "cintura": [65, 69], "largo": 120},
+   {"talla": "M", "mujer": 30, "pecho": [89, 93], "cintura": [70, 74], "largo": 122},
+   {"talla": "G", "mujer": 32, "pecho": [94, 98], "cintura": [75, 79], "largo": 124},
+   {"talla": "EG", "mujer": 34, "pecho": [99, 104], "cintura": [80, 85], "largo": 126},
+   {"talla": "EEG", "mujer": 36, "pecho": [105, 110], "cintura": [86, 91], "largo": 128}
+  ] }
+ },
  "personaliza": {
   "activo": true,
   "nota": "Los colores en pantalla pueden variar un poco de la tela real.",
   "prendas": [
    {
     "id": "playera",
+    "guia": "playera",
     "nombre": "Playera",
     "precio": 449,
     "ladoExtra": 120,
-    "tallas": ["CH", "M", "G", "XG"],
+    "tallas": ["ECH", "CH", "M", "G", "EG", "EEG"],
     "lados": [
      {
       "id": "frente",
@@ -184,10 +217,11 @@
    },
    {
     "id": "sudadera",
+    "guia": "abrigo",
     "nombre": "Sudadera",
     "precio": 890,
     "ladoExtra": 140,
-    "tallas": ["CH", "M", "G", "XG"],
+    "tallas": ["ECH", "CH", "M", "G", "EG", "EEG"],
     "lados": [
      {
       "id": "frente",

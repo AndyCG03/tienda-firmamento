@@ -1,5 +1,6 @@
 import { crearCielo } from './cielo.js';
-import { pesos, e, ico, pieza as armarPieza, cantidad, ficha, catalogo, portada as armarPortada, FLOTAN, SECCIONES } from './piezas.js';
+import { crearEstrellas } from './estrellas.js';
+import { pesos, e, ico, pieza as armarPieza, cantidad, ficha, catalogo, portada as armarPortada, FLOTAN, SECCIONES, tablaTallas } from './piezas.js';
 
 // Enlaces antiguos (#p-id) a su página propia
 if (location.hash.startsWith('#p-')) history.replaceState(null, '', '/p/' + location.hash.slice(3));
@@ -18,18 +19,19 @@ const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
   if (!visto && !quieto && entrada && !location.search) { g.classList.add('va'); const fin = () => g.remove(); g.addEventListener('click', fin); setTimeout(fin, 2300); } else g.remove();
 }
 
-const { tienda, productos, personaliza } = await (await fetch('/catalogo.json')).json();
+const { tienda, productos, personaliza, guias } = await (await fetch('/catalogo.json')).json();
 const de = (id) => productos.find((p) => p.id === id);
 // Renglón del carrito: producto del catálogo o prenda personalizada
 const art = (r) => {
-  if (!r.diseno) { const p = de(r.id); return p && !p.agotado ? { ...p, img: `/img/${p.id}-480.webp`, href: `/p/${p.id}`, nota: r.talla ? `Talla ${r.talla}` : p.grupo } : null; }
+  if (!r.diseno) { const p = de(r.id); return p && !p.agotado ? { ...p, img: `/img/${p.id}-480.webp`, href: `/p/${p.id}`, nota: r.talla ? (r.talla === 'Unitalla' ? 'Unitalla' : `Talla ${r.talla}`) : p.grupo } : null; }
   const p = personaliza?.activo && personaliza.prendas.find((x) => 'disena-' + x.id === r.id); if (!p) return null;
   return { id: r.id, nombre: `${p.nombre} a tu gusto`, precio: p.precio + p.ladoExtra * (r.lados - 1), img: r.mini, href: `/disena?d=${r.diseno}`, nota: [r.color, r.talla && `talla ${r.talla}`, r.lados > 1 && 'dos lados'].filter(Boolean).join(', '), clave: r.diseno, verso: 'Todo lo que hagáis, hacedlo de ánimo, como al Señor.', cita: 'Colosenses 3:23' };
 };
 const pieza = (p, op) => armarPieza(p, { gustos, ...op });
 
 /* ---------- Estado ---------- */
-let carrito = leer('firmamento.carrito', []).filter((r) => art(r) && r.cantidad > 0);
+const TALLA_NUEVA = { XG: 'EG', 'Única': 'Unitalla' }; // carritos guardados antes del cambio de tallas
+let carrito = leer('firmamento.carrito', []).map((r) => (TALLA_NUEVA[r.talla] ? { ...r, talla: TALLA_NUEVA[r.talla] } : r)).filter((r) => art(r) && r.cantidad > 0);
 let gustos = leer('firmamento.gustos', []).filter(de);
 const subtotal = () => carrito.reduce((s, r) => s + art(r).precio * r.cantidad, 0);
 const envio = () => (!carrito.length || subtotal() >= tienda.envioGratisDesde ? 0 : tienda.costoEnvio);
@@ -83,49 +85,35 @@ document.addEventListener('pointermove', (ev) => {
 
 /* ---------- Salmo 147:4, escribir un nombre con estrellas ---------- */
 {
-  const c = $('#estrellas'), x = c.getContext('2d'); let W, H, k, S = [], corre = false, visible = false, lineas = [], t0 = 0, previo = 0;
-  const azar = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
-  function medir() {
-    const r = c.getBoundingClientRect(); if (!r.width) return; k = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; c.width = W * k; c.height = H * k;
-    const n = Math.round(Math.min(620, 260 + (W * H) / 3200));
-    S = Array.from({ length: n }, () => { const px = azar() * W, arriba = azar() < 0.72, py = (arriba ? azar() * 0.5 : 0.5 + azar() * 0.5) * H, z = arriba ? azar() : azar() * 0.6; return { x: px, y: py, hx: px, hy: py, r: 0.45 + z * z * z * 2, f: azar() * 6.28, oro: azar() > 0.86, d: azar() }; });
-    lineas = []; if (nombre) formar(nombre);
-  }
-  let nombre = '';
-  function formar(t) {
-    nombre = t; for (const s of S) { s.tx = null; } lineas = [];
-    if (!t) return despertar();
-    const o = document.createElement('canvas'), y = o.getContext('2d', { willReadFrequently: true }), an = Math.min(W * 0.9, 1100), al = Math.min(H * 0.3, 260); o.width = an; o.height = al;
-    let cuerpo = al * 0.8; y.font = `${cuerpo}px Marcellus`; cuerpo *= Math.min(1, (an * 0.96) / y.measureText(t).width); y.font = `${cuerpo}px Marcellus`; y.textAlign = 'center'; y.textBaseline = 'middle'; y.lineWidth = 1.6; y.strokeText(t, an / 2, al / 2);
-    const d = y.getImageData(0, 0, an | 0, al | 0).data, P = [], paso = Math.max(5, cuerpo / 21), w = an | 0;
-    for (let j = 0; j < al - 1; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 110 && P.every((q) => (q[0] - i) ** 2 + (q[1] - j) ** 2 > paso * paso)) P.push([i, j]);
-    const ox = (W - an) / 2, oy = Math.min(H * 0.07 + 40, 120), libres = [...S].sort((a, b) => a.d - b.d);
-    P.slice(0, Math.floor(S.length * 0.86)).forEach((q, i) => { const s = libres[i]; s.tx = q[0] + ox; s.ty = q[1] + oy; s.espera = (q[0] / an) * 0.9; });
-    const U = S.filter((s) => s.tx != null); U.forEach((s, i) => { let n = 0; for (let j = i + 1; j < U.length && n < 2; j++) if ((U[j].tx - s.tx) ** 2 + (U[j].ty - s.ty) ** 2 < (paso * 1.45) ** 2) { lineas.push([s, U[j]]); n++; } });
-    t0 = performance.now(); despertar();
-  }
-  function pintar(a) {
-    corre = false; const dt = Math.min(0.05, (a - previo) / 1000 || 0.016); previo = a; const seg = (a - t0) / 1000;
-    x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H);
-    for (const s of S) {
-      const va = s.tx != null && (quieto || seg > (s.espera ?? 0)), dx = va ? s.tx : s.hx, dy = va ? s.ty : s.hy, v = quieto ? 1 : 1 - Math.exp(-dt * 3.4);
-      s.x += (dx - s.x) * v; s.y += (dy - s.y) * v;
-      const b = quieto ? 0.85 : 0.55 + 0.45 * Math.sin(a / 900 + s.f), r = va ? Math.max(1.25, s.r) : s.r;
-      x.globalAlpha = va ? 0.75 + 0.25 * b : b; x.fillStyle = va || s.oro ? '#ffe3a1' : '#fff'; x.beginPath(); x.arc(s.x, s.y, r, 0, 7); x.fill();
-      if (r > 1.6) { x.globalAlpha *= 0.4; x.fillRect(s.x - r * 4, s.y - 0.3, r * 8, 0.6); x.fillRect(s.x - 0.3, s.y - r * 4, 0.6, r * 8); }
-    }
-    if (lineas.length && (seg > 1.7 || quieto)) { x.globalAlpha = quieto ? 0.35 : Math.min(0.35, (seg - 1.7) * 0.3); x.strokeStyle = '#ffe3a1'; x.lineWidth = 0.7; x.beginPath(); for (const [p, q] of lineas) { x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); } x.stroke(); }
-    x.globalAlpha = 1; if (!quieto) despertar();
-  }
-  const despertar = () => { if (!corre && visible && !document.hidden) { corre = true; requestAnimationFrame(pintar); } };
-  new ResizeObserver(() => { medir(); despertar(); }).observe(c);
-  new IntersectionObserver(([v]) => { visible = v.isIntersecting; previo = performance.now(); despertar(); }).observe(c);
-  document.addEventListener('visibilitychange', despertar);
-  $('#nombrar').addEventListener('submit', (ev) => {
-    ev.preventDefault(); const t = $('#tu-nombre').value.trim(); if (!t) return $('#tu-nombre').focus();
-    formar(t); $('#tu-nombre').blur(); $('#noche').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+  const noche = crearEstrellas({ seccion: $('#noche'), lienzo: $('#estrellas'), cielo: $('#noche-cielo'), quieto }), campo = $('#tu-nombre'), listo = $('#noche-listo'); let reloj, dicho = '';
+  const limpio = () => campo.value.trim().replace(/\s+/g, ' ');
+  if (!personaliza?.activo) $('#noche-playera').remove();
+  campo.addEventListener('input', () => { clearTimeout(reloj); reloj = setTimeout(() => { noche.escribir(limpio()); if (!limpio()) listo.hidden = true; }, 220); });
+  $('#nombrar').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); clearTimeout(reloj); dicho = limpio(); if (!dicho) return campo.focus(); campo.blur(); listo.hidden = false; await document.fonts.load('40px Marcellus', dicho);
+    $('#noche').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' }); noche.encender(dicho); $('#noche-dicho').textContent = `${dicho}, escrito con estrellas.`;
+  });
+  const nombreActual = () => limpio() || dicho;
+  $('#noche-guardar').addEventListener('click', () => {
+    const t = nombreActual(); noche.postal(t, tienda.nombre).toBlob(async (b) => {
+      const f = new File([b], 'mi-nombre-en-el-cielo.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { return await navigator.share({ files: [f] }); } catch (x) { if (x.name === 'AbortError') return; } }
+      const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); avisar('Imagen guardada');
+    }, 'image/jpeg', .92);
+  });
+  // El nombre llega al estudio como una imagen más, con el versículo en texto editable
+  $('#noche-playera')?.addEventListener('click', async (ev) => {
+    const b = ev.currentTarget, t = nombreActual(); b.disabled = true;
+    try {
+      const { poner, traer } = await import('./lienzo.js'), l = noche.recorte(t), blob = await new Promise((ok) => l.toBlob(ok, 'image/png')), n = Date.now().toString(36), img = 'i' + n, s = Math.min(940 / l.width, 600 / l.height) * Math.max(l.width, l.height) / 400, alto = (l.height / Math.max(l.width, l.height)) * 400 * s, y = 170 + alto / 2;
+      const texto = (texto, o) => ({ t: 'txt', fuente: 'Marcellus', color: '#ffffff', auto: 1, curva: 0, espacio: 0, alto: 1.2, alin: 'centro', x: 500, r: 0, o: 1, ...o, texto });
+      const doc = { prenda: 'playera', color: '#14204a', nombreColor: 'Azul noche', lados: { frente: [{ id: 'n1', t: 'img', img, forma: '', quita: 0, x: 500, y, s, r: 0, o: 1 }, texto('A todas ellas llama\npor sus nombres', { id: 'n2', y: y + alto / 2 + 130, s: .62 }), texto('Salmo 147:4', { id: 'n3', y: y + alto / 2 + 245, s: .42, color: '#f3cf7a', auto: 0 })], espalda: [] } };
+      await poner('img:' + img, blob); await poner('galeria', [img, ...((await traer('galeria')) || [])].slice(0, 24)); await poner('dis:E-' + n, doc); ir('/disena?d=E-' + n);
+    } finally { b.disabled = false; }
   });
 }
+
+{ const t = $('.tuya-prendas'), centrar = () => { if (t.scrollWidth > t.clientWidth + 4) t.scrollLeft = (t.scrollWidth - t.clientWidth) / 2; }; new IntersectionObserver(([v], o) => { if (v.isIntersecting) { centrar(); o.disconnect(); } }, { rootMargin: '200px' }).observe(t); }
 
 /* ---------- Carrito ---------- */
 function guardarCarrito() {
@@ -156,13 +144,13 @@ const vistas = {
   favoritos() {
     V.innerHTML = `<h1>Favoritos</h1>` + (gustos.length ? `<div class="rejilla" style="margin-top:34px">${gustos.map(de).map((p) => pieza(p, { nivel: 'h2' })).join('')}</div>` : `<div class="vacio"><p>Toca el corazón de una prenda para guardarla aquí.</p><a class="boton" href="/catalogo">Ver el catálogo</a></div>`);
   },
-  producto(p) { V.innerHTML = ficha(p, { tienda, productos, gustos }); },
+  producto(p) { V.innerHTML = ficha(p, { tienda, productos, guias, gustos }); },
   perdida() { V.innerHTML = `<h1>No encontramos esta página</h1><div class="vacio"><p>Puede que el producto ya no esté a la venta.</p><a class="boton" href="/catalogo">Ver el catálogo</a></div>`; },
   envios() {
     V.innerHTML = `<div class="prosa"><h1>Envíos y cambios</h1><h2>Envíos</h2><p>Enviamos a todo México. Tu pedido llega en ${e(tienda.diasEntrega)}.</p><p>El envío cuesta ${pesos(tienda.costoEnvio)} y es gratis en compras desde ${pesos(tienda.envioGratisDesde)}.</p><h2>Cambios</h2><p>Si la talla no te quedó, tienes ${tienda.diasCambio} días desde que recibes el pedido para cambiarla. La pieza debe venir sin usar y con etiquetas.</p>${tienda.muestra ? '<p class="muestra">Costos y plazos de muestra. Confirma los tuyos antes de abrir la tienda.</p>' : ''}</div>`;
   },
   tallas() {
-    V.innerHTML = `<div class="prosa"><h1>Guía de tallas</h1><p style="margin-top:18px">Mide una prenda que te quede bien, extendida sobre una mesa, y compárala. Medidas en centímetros.</p><table><thead><tr><th>Talla</th><th>Ancho de pecho</th><th>Largo</th><th>Manga</th></tr></thead><tbody>${[['CH', 53, 69, 21], ['M', 56, 72, 22], ['G', 59, 75, 23], ['XG', 62, 78, 24]].map((f) => `<tr>${f.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>${tienda.muestra ? '<p class="muestra">Medidas de muestra para playeras. Cámbialas por las de tu proveedor.</p>' : ''}</div>`;
+    V.innerHTML = `<div class="prosa"><h1>Guía de tallas</h1><p style="margin-top:18px">Usamos tallas de México, de ECH (extra chica) a EEG (doble extra grande). Rodea la parte más ancha de tu pecho con una cinta métrica y busca tu medida. Si quedas entre dos tallas, elige la mayor.</p>${Object.values(guias).map((g) => `<h2>${e(g.nombre)}</h2>${tablaTallas(g)}`).join('')}<p class="nota-medidas">Medidas en centímetros. Ancho y largo son de la prenda extendida sobre una mesa. Las gorras son unitalla y se ajustan por detrás.</p>${tienda.muestra ? '<p class="muestra">Medidas de muestra. Cámbialas por las de tu proveedor.</p>' : ''}</div>`;
   },
   privacidad() {
     V.innerHTML = `<div class="prosa"><h1>Aviso de privacidad</h1><p style="margin-top:18px">${e(tienda.nombre)} usa tu nombre, correo, teléfono y dirección solo para cobrar, preparar y entregar tu pedido, y para responderte si nos escribes.</p><p>El pago se procesa en Mercado Pago. No vemos ni guardamos los datos de tu tarjeta.</p><p>Tu carrito y tus favoritos se guardan en tu propio navegador. Puedes pedir acceso, corrección o eliminación de tus datos cuando quieras.</p>${tienda.muestra ? '<p class="muestra">Borrador. Antes de abrir, agrega el nombre legal del responsable, su domicilio y un medio de contacto.</p>' : ''}</div>`;
@@ -171,7 +159,7 @@ const vistas = {
     V.innerHTML = '<div class="estudio"><p class="invita">Preparando tu estudio…</p></div>';
     if (!$('link[href="/disena.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/disena.css'; const ok = new Promise((f) => (l.onload = l.onerror = f)); document.head.append(l); await ok; }
     const { montar } = await import('./disena.js'); if (location.pathname !== '/disena') return;
-    const cerrar = await montar(V, { personaliza, tienda, avisar, quieto, editar: new URLSearchParams(location.search).get('d'), agregar: (r, b) => agregar(r, b, $('#prenda3')) });
+    const cerrar = await montar(V, { personaliza, guias, tienda, avisar, quieto, editar: new URLSearchParams(location.search).get('d'), agregar: (r, b) => agregar(r, b, $('#prenda3')) });
     if (location.pathname !== '/disena') cerrar(); else desmontar = cerrar;
   },
   pagar() {
@@ -259,7 +247,7 @@ function ruta({ primera = false, volver = false } = {}) {
     desmontar?.(); desmontar = null;
     $('#vista-inicio').hidden = !!vista; V.hidden = !vista;
     document.documentElement.style.scrollBehavior = 'auto';
-    if (vista) vistas[vista](p);
+    if (vista) vistas[vista](p); else V.innerHTML = '';
     document.title = `${p ? p.nombre : vista === 'disena' ? 'Diseña tu playera' : vista ? $('h1', V)?.textContent : TITULO} | ${tienda.nombre}`;
     if (volver) scrollTo(0, alto); else if (!vista && seccion) seccion.scrollIntoView(); else if (!primera) scrollTo(0, 0);
     if (vista && !primera) V.focus({ preventScroll: true });
@@ -267,7 +255,7 @@ function ruta({ primera = false, volver = false } = {}) {
   };
   if (!primera && aqui !== r && document.startViewTransition && !quieto) {
     const f = p && $$('a.foto').find((n) => { const b = n.getBoundingClientRect(); return n.getAttribute('href') === r && b.width && b.bottom > 0 && b.top < innerHeight; });
-    if (f) f.style.viewTransitionName = 'prenda'; document.startViewTransition(() => { if (f) f.style.viewTransitionName = ''; cambiar(); });
+    if (f) f.style.viewTransitionName = 'prenda'; const t = document.startViewTransition(() => { if (f) f.style.viewTransitionName = ''; cambiar(); }); t.ready.catch(() => {}); t.finished.catch(() => {});
   } else cambiar();
   aqui = r;
 }
@@ -312,7 +300,7 @@ async function compartir() {
   if (navigator.share) { try { await navigator.share({ title, url }); } catch {} return; }
   try { await navigator.clipboard.writeText(url); avisar('Enlace copiado'); } catch { avisar(url); }
 }
-document.addEventListener('change', (ev) => { if (ev.target.id === 'orden') { orden = ev.target.value; vistas.catalogo(); $('#orden').focus(); } if (ev.target.name === 'talla') $('#falta-talla')?.setAttribute('hidden', ''); });
+document.addEventListener('change', (ev) => { if (ev.target.id === 'orden') { orden = ev.target.value; vistas.catalogo(); $('#orden').focus(); } if (ev.target.name === 'talla') { const f = ev.target.closest('.tallero'); $('.error', f).hidden = true; const p = $('.pista', f); if (p) p.textContent = ev.target.dataset.pista; } });
 document.addEventListener('focusout', (ev) => { if (ev.target.closest?.('#pago .campo') && ev.target.value) revisar(ev.target); });
 document.addEventListener('submit', (ev) => {
   if (ev.target.id === 'comprar') {

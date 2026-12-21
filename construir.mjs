@@ -9,11 +9,11 @@ import { build } from 'esbuild';
 import { catalogo, e, ficha, portada, SECCIONES } from './piezas.js';
 
 const aqui = dirname(fileURLToPath(import.meta.url)), salida = process.argv[2] || '.vercel/output', publico = join(salida, 'static');
-const { tienda, productos, personaliza } = JSON.parse(readFileSync(join(aqui, 'catalogo.json')));
+const { tienda, productos, personaliza, guias } = JSON.parse(readFileSync(join(aqui, 'catalogo.json')));
 const dominio = `https://${tienda.dominio || process.env.VERCEL_PROJECT_PRODUCTION_URL || 'tienda-firmamento.vercel.app'}`;
 rmSync(salida, { recursive: true, force: true });
 for (const d of ['img', 'og', 'p', 'fuentes']) mkdirSync(join(publico, d), { recursive: true });
-for (const f of ['estilos.css', 'app.js', 'piezas.js', 'cielo.js', 'simbolos.js', 'empaque.js', 'lienzo.js', 'disena.js', 'disena.css', 'catalogo.json', 'fuentes']) cpSync(join(aqui, f), join(publico, f), { recursive: true });
+for (const f of ['estilos.css', 'app.js', 'piezas.js', 'cielo.js', 'simbolos.js', 'empaque.js', 'estrellas.js', 'lienzo.js', 'disena.js', 'disena.css', 'catalogo.json', 'fuentes']) cpSync(join(aqui, f), join(publico, f), { recursive: true });
 
 // ---------- Fotos ----------
 const fotos = join(aqui, 'fotos'), archivos = readdirSync(fotos).filter((f) => /\.(jpe?g|png|webp|avif|tiff?)$/i.test(f)), hay = new Map(archivos.map((f) => [parse(f).name, join(fotos, f)]));
@@ -64,7 +64,7 @@ pagina('/', { titulo: 'Ropa y materiales cristianos', descripcion: 'Ropa cristia
 const de = { Todo: 'Todo el catálogo', Ropa: 'Ropa cristiana', Materiales: 'Materiales cristianos' };
 for (const [r, s] of Object.entries(SECCIONES)) pagina(r, { titulo: de[s], descripcion: `${de[s]} con envío a todo México.`, vista: catalogo(r, { productos }) });
 for (const p of productos) pagina(`/p/${p.id}`, {
-  titulo: p.nombre, imagen: p.id, vista: ficha(p, { tienda, productos }), descripcion: `“${p.verso}” ${p.cita}. ${p.detalle}`,
+  titulo: p.nombre, imagen: p.id, vista: ficha(p, { tienda, productos, guias }), descripcion: `“${p.verso}” ${p.cita}. ${p.detalle}`,
   datos: { '@context': 'https://schema.org', '@type': 'Product', name: p.nombre, sku: p.id, description: p.detalle, image: `${dominio}/og/${p.id}.jpg`, material: p.material, offers: { '@type': 'Offer', price: p.precio, priceCurrency: 'MXN', url: `${dominio}/p/${p.id}`, availability: `https://schema.org/${p.agotado ? 'OutOfStock' : 'InStock'}` } },
 });
 if (personaliza?.activo) pagina('/disena', { titulo: 'Diseña tu playera', descripcion: 'Crea tu playera, sudadera, gorra o bolsa: elige color, sube tus fotos y agrega versículos y símbolos.', imagen: 'disena', vista: '<div class="estudio"><h1 class="oculto">Diseña tu playera</h1></div>' });

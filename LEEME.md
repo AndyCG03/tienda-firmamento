@@ -22,3 +22,7 @@ En Vercel, Settings, Environment Variables, agrega `MP_ACCESS_TOKEN` y haz Redep
 
 ## Probar en tu computadora
 `npm install && npm run build` deja el sitio en `.vercel/output`.
+
+## Tallas
+
+Se usan etiquetas de México: ECH, CH, M, G, EG, EEG y Unitalla. En `catalogo.json`, `guias` tiene las medidas en centímetros de cada tipo de prenda y su equivalencia en número de mujer y de hombre. Son de muestra: cámbialas por las de tu proveedor. Cada producto elige su guía con `guia`, y en `tallas` se quitan las que no se vendan.
