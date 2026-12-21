@@ -1,11 +1,12 @@
 import { crearCielo } from './cielo.js';
+import { pesos, e, ico, pieza as armarPieza, cantidad, ficha, catalogo, portada as armarPortada, FLOTAN, SECCIONES } from './piezas.js';
+
+// Enlaces antiguos (#p-id) a su página propia
+if (location.hash.startsWith('#p-')) history.replaceState(null, '', '/p/' + location.hash.slice(3));
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const pesos = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(n);
-const e = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const ico = (n, c = '') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const sinAcentos = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -13,15 +14,16 @@ const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 /* ---------- Génesis 1:3, una vez por visita ---------- */
 {
   let visto = false; try { visto = sessionStorage.getItem('luz'); sessionStorage.setItem('luz', '1'); } catch {}
-  const g = $('#genesis'), entrada = !location.hash || location.hash === '#inicio';
-  if (!visto && !quieto && entrada && !location.search) { g.classList.add('va'); const fin = () => g.remove(); g.addEventListener('click', fin); setTimeout(fin, 3000); } else g.remove();
+  const g = $('#genesis'), entrada = location.pathname === '/' && !location.hash;
+  if (!visto && !quieto && entrada && !location.search) { g.classList.add('va'); const fin = () => g.remove(); g.addEventListener('click', fin); setTimeout(fin, 2300); } else g.remove();
 }
 
-const { tienda, productos } = await (await fetch('catalogo.json')).json();
+const { tienda, productos } = await (await fetch('/catalogo.json')).json();
 const de = (id) => productos.find((p) => p.id === id);
+const pieza = (p, op) => armarPieza(p, { gustos, ...op });
 
 /* ---------- Estado ---------- */
-let carrito = leer('firmamento.carrito', []).filter((r) => de(r.id) && r.cantidad > 0);
+let carrito = leer('firmamento.carrito', []).filter((r) => de(r.id) && !de(r.id).agotado && r.cantidad > 0);
 let gustos = leer('firmamento.gustos', []).filter(de);
 const subtotal = () => carrito.reduce((s, r) => s + de(r.id).precio * r.cantidad, 0);
 const envio = () => (!carrito.length || subtotal() >= tienda.envioGratisDesde ? 0 : tienda.costoEnvio);
@@ -34,34 +36,24 @@ let relojAviso;
 function avisar(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('si'); clearTimeout(relojAviso); relojAviso = setTimeout(() => a.classList.remove('si'), 2600); }
 
 /* ---------- Piezas ---------- */
-const pieza = (p) => `<article class="pieza">
-  <a class="foto" href="#p-${e(p.id)}" tabindex="-1" aria-hidden="true"><img src="img/${e(p.id)}.webp" srcset="img/${e(p.id)}-m.webp 600w, img/${e(p.id)}.webp 1120w" sizes="(max-width:760px) 50vw, 26vw" alt="" loading="lazy"><q>${e(p.verso.length > 92 ? p.verso.slice(0, 92).replace(/[\s,;:]+\S*$/, '') + '…' : p.verso)}</q></a>
-  <h3><a href="#p-${e(p.id)}">${e(p.nombre)}</a></h3><p><b>${pesos(p.precio)}</b><cite>${e(p.cita)}</cite></p>
-  <button class="gusta" data-gusta="${e(p.id)}" aria-pressed="${gustos.includes(p.id)}" aria-label="Guardar ${e(p.nombre)} en favoritos">${ico('corazon')}</button></article>`;
-
-$('#rejilla-ropa').innerHTML = ['rompevientos-valiente', 'playera-luz', 'gorra-estrella', 'sudadera-aurora', 'vestido-manto'].map(de).filter(Boolean).map(pieza).join('');
-$('#rejilla-ropa img')?.setAttribute('sizes', '(max-width:1000px) 100vw, 50vw');
-$('#carril').innerHTML = productos.filter((p) => p.tipo === 'materiales').map(pieza).join('');
-{ const p = de('playera-estrellas'); if (p) $('#noche-dato').innerHTML = `<span>${e(p.nombre)}</span><b>${pesos(p.precio)}</b>`; else $('.noche-producto').remove(); }
-{ const f = ['Amor', 'Gozo', 'Paz', 'Paciencia', 'Benignidad', 'Bondad', 'Fe', 'Mansedumbre', 'Templanza'].map((t) => `<span>${t}${ico('estrella', 'lleno')}</span>`).join(''); $('#cinta').innerHTML = f + f + f + f; }
+for (const [id, html] of Object.entries(armarPortada({ productos, gustos }))) if (!$('#' + id).children.length || gustos.length) $('#' + id).innerHTML = html;
+if (!de('playera-estrellas')) $('.noche-producto')?.remove();
 
 /* ---------- Portada ---------- */
-const flotan = ['sudadera-aguila', 'playera-luz', 'gorra-estrella'].map(de).filter(Boolean);
-const cielo = crearCielo($('#cielo'), $('#percha'), flotan.map((p) => `img/${p.id}-corte.webp`), { quieto });
-if (!cielo) document.documentElement.classList.add('sin-gl');
+const flotan = FLOTAN.map(de).filter(Boolean);
+const cielo = crearCielo($('#cielo'), $('#percha'), flotan.map((p) => `/img/${p.id}-corte.webp`), { quieto, forzar: /[?&]prueba/.test(location.search), alListo: () => document.documentElement.classList.add('con-gl') });
 let prenda = 0, relojPrenda;
-$('#puntos').innerHTML = flotan.map((p, i) => `<button data-prenda="${i}" aria-label="${e(p.nombre)}" aria-pressed="${!i}">${ico('estrella', 'lleno')}</button>`).join('');
 function mostrarPrenda(i) {
   prenda = i; const p = flotan[i], a = $('#prenda-actual');
-  a.href = '#p-' + p.id; a.innerHTML = `${e(p.nombre)} <b>${pesos(p.precio)}</b>`;
+  a.href = '/p/' + p.id; a.innerHTML = `${e(p.nombre)} <b>${pesos(p.precio)}</b>`;
   $$('#puntos button').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
-  cielo?.mostrar(i); $('#percha img').src = `img/${p.id}-corte.webp`;
+  cielo?.mostrar(i); if (!cielo) $('#percha img').src = `/img/${p.id}-corte.webp`;
 }
 mostrarPrenda(0);
 if (!quieto) relojPrenda = setInterval(() => { if (!document.hidden && scrollY < innerHeight * 0.6 && !$('#vista-inicio').hidden) mostrarPrenda((prenda + 1) % flotan.length); }, 7000);
 
 /* ---------- Efectos ligados al desplazamiento ---------- */
-$('#versogrande').innerHTML = de('sudadera-aguila').verso.split(' ').map((w) => `<span>${e(w)}</span>`).join(' ');
+$('#versogrande').innerHTML = $('#versogrande').textContent.trim().split(/\s+/).map((w) => `<span>${e(w)}</span>`).join(' ');
 const palabras = $$('#versogrande span'), aguila = $('#aguila'), vuelo = $('.aguila-prenda');
 let pendiente = false;
 function alDesplazar() {
@@ -134,14 +126,13 @@ function guardarCarrito() {
   guardar('firmamento.carrito', carrito); const n = carrito.reduce((s, r) => s + r.cantidad, 0), c = $('#cuenta');
   c.hidden = !n; c.textContent = n; $('#abrir-carrito').setAttribute('aria-label', `Abrir carrito, ${n} ${n === 1 ? 'pieza' : 'piezas'}`);
 }
-const cantidad = (n, at) => `<div class="cant"><button type="button" ${at} data-paso="-1" aria-label="Quitar uno">−</button><output>${n}</output><button type="button" ${at} data-paso="1" aria-label="Agregar uno">+</button></div>`;
 function pintarCarrito() {
   const falta = tienda.envioGratisDesde - subtotal(), c = $('#carrito');
   c.innerHTML = `<header><h2>Tu carrito</h2><form method="dialog"><button class="cerrar" aria-label="Cerrar">${ico('cerrar')}</button></form></header>` + (carrito.length
     ? `<div class="sube">${falta > 0 ? `Te faltan <b>${pesos(falta)}</b> para el envío gratis.` : '<b>Tu envío es gratis.</b>'}<i style="--a:${Math.min(100, (subtotal() / tienda.envioGratisDesde) * 100)}%"></i></div>
-      <ul>${carrito.map((r, i) => { const p = de(r.id); return `<li><img src="img/${e(p.id)}-m.webp" alt="" width="84" height="105"><a href="#p-${e(p.id)}">${e(p.nombre)}</a><b>${pesos(p.precio * r.cantidad)}</b><small>${r.talla ? `Talla ${e(r.talla)}` : e(p.grupo)}</small>${cantidad(r.cantidad, `data-renglon="${i}"`)}<button class="quitar" data-quitar="${i}" aria-label="Quitar ${e(p.nombre)}">Quitar</button></li>`; }).join('')}</ul>
-      <footer>${sumas()}<a class="boton" href="#pagar">Continuar al pago</a></footer>`
-    : `<div class="vacio" style="padding:30px 22px"><p>Aún no agregas nada.</p><a class="boton" href="#catalogo">Ver el catálogo</a></div>`);
+      <ul>${carrito.map((r, i) => { const p = de(r.id); return `<li><img src="/img/${e(p.id)}-480.webp" alt="" width="84" height="105"><a href="/p/${e(p.id)}">${e(p.nombre)}</a><b>${pesos(p.precio * r.cantidad)}</b><small>${r.talla ? `Talla ${e(r.talla)}` : e(p.grupo)}</small>${cantidad(r.cantidad, `data-renglon="${i}"`)}<button class="quitar" data-quitar="${i}" aria-label="Quitar ${e(p.nombre)}">Quitar</button></li>`; }).join('')}</ul>
+      <footer>${sumas()}<a class="boton" href="/pagar">Continuar al pago</a></footer>`
+    : `<div class="vacio" style="padding:30px 22px"><p>Aún no agregas nada.</p><a class="boton" href="/catalogo">Ver el catálogo</a></div>`);
 }
 const sumas = () => `<div><p class="suma"><span>Subtotal</span><span>${pesos(subtotal())}</span></p><p class="suma"><span>Envío</span><span>${envio() ? pesos(envio()) : 'Gratis'}</span></p><p class="suma total"><span>Total</span><span>${pesos(subtotal() + envio())} MXN</span></p></div>`;
 function agregar(id, talla, n, desde) {
@@ -156,28 +147,14 @@ function agregar(id, talla, n, desde) {
 
 /* ---------- Vistas ---------- */
 const V = $('#vista');
-let filtro = 'Todo', orden = 'nuevo';
+let grupo = '', orden = 'nuevo';
 const vistas = {
-  catalogo() {
-    const tipos = ['Todo', 'Ropa', 'Materiales', ...new Set(productos.map((p) => p.grupo))];
-    const L = productos.filter((p) => filtro === 'Todo' || p.grupo === filtro || p.tipo === filtro.toLowerCase());
-    if (orden === 'menor') L.sort((a, b) => a.precio - b.precio); if (orden === 'mayor') L.sort((a, b) => b.precio - a.precio);
-    V.innerHTML = `<h1>${filtro === 'Todo' ? 'Todo el catálogo' : e(filtro)}</h1><div class="controles">${tipos.map((t) => `<button data-filtro="${e(t)}" aria-pressed="${t === filtro}">${e(t)}</button>`).join('')}
-      <select id="orden" aria-label="Ordenar">${[['nuevo', 'Lo más nuevo'], ['menor', 'Menor precio'], ['mayor', 'Mayor precio']].map(([v, t]) => `<option value="${v}" ${v === orden ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="rejilla">${L.map(pieza).join('')}</div>`;
-  },
+  catalogo(ruta = location.pathname) { V.innerHTML = catalogo(ruta, { productos, gustos, grupo, orden }); },
   favoritos() {
-    V.innerHTML = `<h1>Favoritos</h1>` + (gustos.length ? `<div class="rejilla" style="margin-top:34px">${gustos.map(de).map(pieza).join('')}</div>` : `<div class="vacio"><p>Toca el corazón de una prenda para guardarla aquí.</p><a class="boton" href="#catalogo">Ver el catálogo</a></div>`);
+    V.innerHTML = `<h1>Favoritos</h1>` + (gustos.length ? `<div class="rejilla" style="margin-top:34px">${gustos.map(de).map((p) => pieza(p, { nivel: 'h2' })).join('')}</div>` : `<div class="vacio"><p>Toca el corazón de una prenda para guardarla aquí.</p><a class="boton" href="/catalogo">Ver el catálogo</a></div>`);
   },
-  producto(p) {
-    const otras = productos.filter((o) => o.id !== p.id && o.tipo === p.tipo).slice(0, 4);
-    V.innerHTML = `<a class="volver" href="#catalogo">${ico('izq')} Catálogo</a><div class="ficha"><div class="foto" style="view-transition-name:prenda"><img src="img/${e(p.id)}.webp" alt="${e(p.nombre)}. ${e(p.detalle)}"></div>
-      <form id="comprar" data-id="${e(p.id)}" novalidate><h1>${e(p.nombre)}</h1><p class="precio">${pesos(p.precio)}</p>
-      <blockquote>${e(p.verso)}<cite>${e(p.cita)}</cite></blockquote><p>${e(p.detalle)}</p>
-      ${p.tallas.length ? `<fieldset><legend>Talla</legend><div class="tallas">${p.tallas.map((t) => `<label><input type="radio" name="talla" value="${e(t)}" ${p.tallas.length === 1 ? 'checked' : ''}><span>${e(t)}</span></label>`).join('')}</div><p class="error" id="falta-talla" role="alert" hidden>Elige una talla para agregarla.</p>${p.tallas.length > 1 ? '<p style="margin-top:12px"><a href="#tallas">Guía de tallas</a></p>' : ''}</fieldset>` : '<div style="height:26px"></div>'}
-      <div class="compra">${cantidad(1, 'data-cuantos')}<button class="boton">Agregar al carrito</button></div>
-      <div class="detalles"><details open><summary>Material</summary><p>${e(p.material)}.</p></details><details><summary>Envío</summary><p>Llega en ${e(tienda.diasEntrega)} a todo México. Cuesta ${pesos(tienda.costoEnvio)} y es gratis desde ${pesos(tienda.envioGratisDesde)}.</p></details><details><summary>Cambios</summary><p>Tienes ${tienda.diasCambio} días para cambiar tu pieza sin usar y con etiquetas.</p></details></div></form></div>
-      <section class="mas"><h2>También te puede gustar</h2><div class="rejilla">${otras.map(pieza).join('')}</div></section>`;
-  },
+  producto(p) { V.innerHTML = ficha(p, { tienda, productos, gustos }); },
+  perdida() { V.innerHTML = `<h1>No encontramos esta página</h1><div class="vacio"><p>Puede que el producto ya no esté a la venta.</p><a class="boton" href="/catalogo">Ver el catálogo</a></div>`; },
   envios() {
     V.innerHTML = `<div class="prosa"><h1>Envíos y cambios</h1><h2>Envíos</h2><p>Enviamos a todo México. Tu pedido llega en ${e(tienda.diasEntrega)}.</p><p>El envío cuesta ${pesos(tienda.costoEnvio)} y es gratis en compras desde ${pesos(tienda.envioGratisDesde)}.</p><h2>Cambios</h2><p>Si la talla no te quedó, tienes ${tienda.diasCambio} días desde que recibes el pedido para cambiarla. La pieza debe venir sin usar y con etiquetas.</p>${tienda.muestra ? '<p class="muestra">Costos y plazos de muestra. Confirma los tuyos antes de abrir la tienda.</p>' : ''}</div>`;
   },
@@ -188,7 +165,7 @@ const vistas = {
     V.innerHTML = `<div class="prosa"><h1>Aviso de privacidad</h1><p style="margin-top:18px">${e(tienda.nombre)} usa tu nombre, correo, teléfono y dirección solo para cobrar, preparar y entregar tu pedido, y para responderte si nos escribes.</p><p>El pago se procesa en Mercado Pago. No vemos ni guardamos los datos de tu tarjeta.</p><p>Tu carrito y tus favoritos se guardan en tu propio navegador. Puedes pedir acceso, corrección o eliminación de tus datos cuando quieras.</p>${tienda.muestra ? '<p class="muestra">Borrador. Antes de abrir, agrega el nombre legal del responsable, su domicilio y un medio de contacto.</p>' : ''}</div>`;
   },
   pagar() {
-    if (!carrito.length) { V.innerHTML = `<h1>Pago</h1><div class="vacio"><p>Tu carrito está vacío.</p><a class="boton" href="#catalogo">Ver el catálogo</a></div>`; return; }
+    if (!carrito.length) { V.innerHTML = `<h1>Pago</h1><div class="vacio"><p>Tu carrito está vacío.</p><a class="boton" href="/catalogo">Ver el catálogo</a></div>`; return; }
     const estados = 'Aguascalientes,Baja California,Baja California Sur,Campeche,Chiapas,Chihuahua,Ciudad de México,Coahuila,Colima,Durango,Estado de México,Guanajuato,Guerrero,Hidalgo,Jalisco,Michoacán,Morelos,Nayarit,Nuevo León,Oaxaca,Puebla,Querétaro,Quintana Roo,San Luis Potosí,Sinaloa,Sonora,Tabasco,Tamaulipas,Tlaxcala,Veracruz,Yucatán,Zacatecas'.split(',');
     const campo = (id, t, at = '', c = '') => `<div class="campo ${c}"><label for="${id}">${t}</label><input id="${id}" name="${id}" ${at}><p class="error" hidden></p></div>`;
     V.innerHTML = `<h1>Pago</h1><form class="pagar" id="pago" novalidate><div>
@@ -196,24 +173,24 @@ const vistas = {
       <section><h2>Dirección de envío</h2><div class="campos">${campo('calle', 'Calle y número', 'autocomplete="address-line1" required')}${campo('colonia', 'Colonia', 'autocomplete="address-line2" required', 'm')}${campo('cp', 'Código postal', 'inputmode="numeric" maxlength="5" autocomplete="postal-code" required', 'm')}${campo('ciudad', 'Ciudad o municipio', 'autocomplete="address-level2" required', 'm')}
         <div class="campo m"><label for="estado">Estado</label><select id="estado" name="estado" autocomplete="address-level1" required><option value="">Elige tu estado</option>${estados.map((s) => `<option>${s}</option>`).join('')}</select><p class="error" hidden></p></div>${campo('referencias', 'Referencias para el repartidor (opcional)')}</div></section>
       <section><h2>Forma de pago</h2><div class="medios" id="medios"><p>Buscando formas de pago…</p></div></section></div>
-      <aside class="resumen"><h2>Tu pedido</h2><ul>${carrito.map((r) => { const p = de(r.id); return `<li><img src="img/${e(p.id)}-m.webp" alt="" width="52" height="65"><span>${r.cantidad} × ${e(p.nombre)}${r.talla ? `, ${e(r.talla)}` : ''}</span><b>${pesos(p.precio * r.cantidad)}</b></li>`; }).join('')}</ul>${sumas()}<button class="boton" disabled>Confirmar pedido</button><p class="error" id="fallo" role="alert" hidden></p></aside></form>`;
+      <aside class="resumen"><h2>Tu pedido</h2><ul>${carrito.map((r) => { const p = de(r.id); return `<li><img src="/img/${e(p.id)}-480.webp" alt="" width="52" height="65"><span>${r.cantidad} × ${e(p.nombre)}${r.talla ? `, ${e(r.talla)}` : ''}</span><b>${pesos(p.precio * r.cantidad)}</b></li>`; }).join('')}</ul>${sumas()}<button class="boton" disabled>Confirmar pedido</button><p class="error" id="fallo" role="alert" hidden></p></aside></form>`;
     medios();
   },
   gracias() {
     let o = null; try { o = JSON.parse(sessionStorage.getItem('pedido')); } catch {}
     const estado = new URLSearchParams(location.search).get('pago');
-    if (estado === 'fallo') { V.innerHTML = `<div class="gracias"><h1>El pago no se completó</h1><p>No se hizo ningún cargo. Tu carrito sigue guardado para que lo intentes otra vez.</p><a class="boton" href="#pagar">Volver al pago</a></div>`; return; }
-    if (!o) { V.innerHTML = `<div class="gracias"><h1>No hay un pedido reciente</h1><a class="boton" href="#catalogo">Ver el catálogo</a></div>`; return; }
+    if (estado === 'fallo') { V.innerHTML = `<div class="gracias"><h1>El pago no se completó</h1><p>No se hizo ningún cargo. Tu carrito sigue guardado para que lo intentes otra vez.</p><a class="boton" href="/pagar">Volver al pago</a></div>`; return; }
+    if (!o) { V.innerHTML = `<div class="gracias"><h1>No hay un pedido reciente</h1><a class="boton" href="/catalogo">Ver el catálogo</a></div>`; return; }
     if (estado) { carrito = []; guardarCarrito(); }
     const wa = tienda.whatsapp && `https://wa.me/${tienda.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(o.texto)}`;
     const t = estado === 'pendiente' ? ['Tu pago está pendiente', 'Mercado Pago nos avisa cuando se acredite. Si elegiste OXXO, paga con la ficha que te dieron.'] : estado ? ['Gracias por tu compra', 'Recibimos el aviso de Mercado Pago. Te escribiremos con tu guía de envío.'] : wa ? ['Un último paso', 'Envíanos el pedido por WhatsApp y te confirmamos el total y la forma de pago.'] : ['Pedido de prueba listo', 'Todavía no hay una forma de pago conectada, así que no se envió ni se cobró nada. Así se verá el pedido:'];
-    V.innerHTML = `<div class="gracias"><h1>${t[0]}</h1><p>${t[1]}</p><pre id="texto-pedido"></pre>${wa ? `<a class="boton" href="${e(wa)}">Enviar por WhatsApp</a>` : '<a class="boton" href="#inicio">Volver al inicio</a>'}</div>`;
+    V.innerHTML = `<div class="gracias"><h1>${t[0]}</h1><p>${t[1]}</p><pre id="texto-pedido"></pre>${wa ? `<a class="boton" href="${e(wa)}">Enviar por WhatsApp</a>` : '<a class="boton" href="/">Volver al inicio</a>'}</div>`;
     $('#texto-pedido').textContent = o.texto;
   },
 };
 
 async function medios() {
-  let mp = false; try { const r = await fetch('api/pagar', { signal: AbortSignal.timeout(6000) }); mp = r.ok && (await r.json()).listo; } catch {}
+  let mp = false; try { const r = await fetch('/api/pagar', { signal: AbortSignal.timeout(6000) }); mp = r.ok && (await r.json()).listo; } catch {}
   const m = $('#medios'); if (!m) return; const L = [];
   if (mp) L.push(['mp', 'Mercado Pago', 'Tarjeta, OXXO, transferencia SPEI o saldo.']);
   if (tienda.whatsapp) L.push(['wa', 'Acordar por WhatsApp', 'Te mandamos los datos para transferir o depositar.']);
@@ -235,37 +212,55 @@ async function confirmar(f) {
   if (medio === 'mp') {
     b.disabled = true; b.textContent = 'Abriendo Mercado Pago…'; $('#fallo').hidden = true;
     try {
-      const r = await fetch('api/pagar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folio, cliente: d, renglones: carrito }) }), j = await r.json();
+      const r = await fetch('/api/pagar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folio, cliente: d, renglones: carrito }) }), j = await r.json();
       if (!r.ok) throw new Error(j.error); location.href = j.url;
     } catch (x) { b.disabled = false; b.textContent = 'Pagar con Mercado Pago'; const p = $('#fallo'); p.textContent = x.message && !/fetch|JSON/i.test(x.message) ? x.message : 'No hay conexión con el pago. Revisa tu internet e intenta de nuevo.'; p.hidden = false; }
     return;
   }
-  carrito = []; guardarCarrito(); location.hash = 'gracias';
+  carrito = []; guardarCarrito(); ir('/gracias');
 }
 
 /* ---------- Rutas ---------- */
-const TITULO = document.title; let lugar = 0, ultimo = null;
-function ruta(primera) {
-  const h = location.hash.slice(1), p = h.startsWith('p-') && de(h.slice(2));
-  if (h === 'catalogo-ropa') { filtro = 'Ropa'; } else if (h === 'catalogo' && ultimo !== 'catalogo' && !ultimo?.startsWith('p-')) filtro = 'Todo';
-  const nombre = p ? 'producto' : h === 'catalogo-ropa' ? 'catalogo' : h, interior = !!vistas[nombre] && (nombre !== 'producto' || p);
+const TITULO = 'Ropa y materiales cristianos'; const alturas = new Map(); let aqui = null;
+history.scrollRestoration = 'manual';
+function leerRuta() {
+  const r = location.pathname.replace(/\/$/, '') || '/', id = r.startsWith('/p/') && decodeURIComponent(r.slice(3));
+  if (r === '/') return { r, vista: null };
+  if (id !== false) return { r, vista: de(id) ? 'producto' : 'perdida', p: de(id) };
+  if (SECCIONES[r]) return { r, vista: 'catalogo' };
+  return { r, vista: ['favoritos', 'envios', 'tallas', 'privacidad', 'pagar', 'gracias'].includes(r.slice(1)) ? r.slice(1) : 'perdida' };
+}
+function ruta({ primera = false, volver = false } = {}) {
+  const { r, vista, p } = leerRuta(), alto = alturas.get(r) ?? 0; if (aqui && aqui !== r) grupo = '';
+  const seccion = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
   $$('dialog[open]').forEach((d) => d.close());
   const cambiar = () => {
-    const inicio = $('#vista-inicio'), venia = !inicio.hidden; if (venia && interior) lugar = scrollY;
-    inicio.hidden = interior; V.hidden = !interior;
+    $('#vista-inicio').hidden = !!vista; V.hidden = !vista;
     document.documentElement.style.scrollBehavior = 'auto';
-    if (interior) { vistas[nombre](p); document.title = `${p ? p.nombre : $('h1', V)?.textContent ?? ''} | ${tienda.nombre}`; scrollTo(0, 0); if (!primera) V.focus({ preventScroll: true }); }
-    else { document.title = TITULO.replace('Firmamento', tienda.nombre); const s = h && document.getElementById(h); if (s && h !== 'inicio') { if (!venia || primera) s.scrollIntoView(); } else if (!venia) scrollTo(0, h ? 0 : lugar); }
+    if (vista) vistas[vista](p);
+    document.title = `${p ? p.nombre : vista ? $('h1', V)?.textContent : TITULO} | ${tienda.nombre}`;
+    if (volver) scrollTo(0, alto); else if (!vista && seccion) seccion.scrollIntoView(); else if (!primera) scrollTo(0, 0);
+    if (vista && !primera) V.focus({ preventScroll: true });
     requestAnimationFrame(() => (document.documentElement.style.scrollBehavior = '')); alDesplazar();
   };
-  const interno = !primera && (interior || $('#vista-inicio').hidden);
-  if (interno && document.startViewTransition && !quieto) {
-    const f = p && $$('.foto').find((n) => n.getAttribute('href') === '#' + h && n.getBoundingClientRect().width && n.getBoundingClientRect().bottom > 0 && n.getBoundingClientRect().top < innerHeight);
+  if (!primera && aqui !== r && document.startViewTransition && !quieto) {
+    const f = p && $$('a.foto').find((n) => { const b = n.getBoundingClientRect(); return n.getAttribute('href') === r && b.width && b.bottom > 0 && b.top < innerHeight; });
     if (f) f.style.viewTransitionName = 'prenda'; document.startViewTransition(() => { if (f) f.style.viewTransitionName = ''; cambiar(); });
   } else cambiar();
-  ultimo = h;
+  aqui = r;
 }
-addEventListener('hashchange', () => ruta(false));
+function ir(destino) {
+  const u = new URL(destino, location.href); alturas.set(aqui, scrollY);
+  const blanco = u.pathname === location.pathname && u.hash && document.getElementById(u.hash.slice(1));
+  if (blanco) { $$('dialog[open]').forEach((d) => d.close()); blanco.focus({ preventScroll: true }); return blanco.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth' }); }
+  if (u.href !== location.href) history.pushState(null, '', u); ruta();
+}
+addEventListener('popstate', () => { ruta({ volver: true }); });
+addEventListener('scroll', () => { if (aqui) alturas.set(aqui, scrollY); }, { passive: true });
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest('a[href]'); if (!a || ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || a.target || a.origin !== location.origin) return;
+  ev.preventDefault(); ir(a.href);
+});
 
 /* ---------- Eventos ---------- */
 $('#abrir-carrito').onclick = () => { pintarCarrito(); $('#carrito').showModal(); };
@@ -273,21 +268,27 @@ $('#abrir-menu').onclick = () => $('#menu').showModal();
 $('#abrir-buscar').onclick = () => { $('#buscador').showModal(); $('#q').value = ''; buscar(); $('#q').focus(); };
 function buscar() {
   const q = sinAcentos($('#q').value.trim()), L = productos.filter((p) => !q || sinAcentos(`${p.nombre} ${p.grupo} ${p.tipo} ${p.cita} ${p.verso} ${p.detalle}`).includes(q)).slice(0, q ? 9 : 6);
-  $('#resultados').innerHTML = L.length ? L.map((p) => `<a href="#p-${e(p.id)}"><img src="img/${e(p.id)}-m.webp" alt="" width="60" height="75"><span>${e(p.nombre)}</span><b>${pesos(p.precio)}</b><small>${e(p.cita)}</small></a>`).join('') : '<p>No encontramos nada con esas palabras. Prueba con “sudadera” o “Salmo”.</p>';
+  $('#resultados').innerHTML = L.length ? L.map((p) => `<a href="/p/${e(p.id)}"><img src="/img/${e(p.id)}-480.webp" alt="" width="60" height="75"><span>${e(p.nombre)}</span><b>${pesos(p.precio)}</b><small>${e(p.cita)}</small></a>`).join('') : '<p>No encontramos nada con esas palabras. Prueba con “sudadera” o “Salmo”.</p>';
 }
-$('#q').oninput = buscar; $('#buscador form').onsubmit = (ev) => { if (ev.submitter?.ariaLabel !== 'Cerrar' || document.activeElement === $('#q')) { ev.preventDefault(); const a = $('#resultados a'); if (a && $('#q').value.trim()) location.hash = a.hash; else $('#buscador').close(); } };
-$$('dialog').forEach((d) => d.addEventListener('click', (ev) => { if (ev.target === d || (ev.target.closest('a') && ev.target.closest('a').hash === location.hash)) d.close(); }));
+$('#q').oninput = buscar; $('#buscador form').onsubmit = (ev) => { if (ev.submitter?.ariaLabel !== 'Cerrar' || document.activeElement === $('#q')) { ev.preventDefault(); const a = $('#resultados a'); if (a && $('#q').value.trim()) ir(a.href); else $('#buscador').close(); } };
+$$('dialog').forEach((d) => d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); }));
 
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button,a'); if (!b) return; const d = b.dataset;
   if (d.prenda) { clearInterval(relojPrenda); mostrarPrenda(+d.prenda); }
   if (d.mueve) { const c = $('#carril'); c.scrollBy({ left: +d.mueve * (c.firstElementChild.offsetWidth + 20), behavior: quieto ? 'auto' : 'smooth' }); }
-  if (d.gusta) { const si = !gustos.includes(d.gusta); gustos = si ? [...gustos, d.gusta] : gustos.filter((g) => g !== d.gusta); guardar('firmamento.gustos', gustos); $$(`[data-gusta="${d.gusta}"]`).forEach((x) => x.setAttribute('aria-pressed', si)); avisar(si ? 'Guardado en favoritos' : 'Quitado de favoritos'); if (!si && location.hash === '#favoritos') vistas.favoritos(); }
-  if (d.filtro) { filtro = d.filtro; vistas.catalogo(); $(`[data-filtro="${filtro}"]`).focus(); }
+  if (d.gusta) { const si = !gustos.includes(d.gusta); gustos = si ? [...gustos, d.gusta] : gustos.filter((g) => g !== d.gusta); guardar('firmamento.gustos', gustos); $$(`[data-gusta="${d.gusta}"]`).forEach((x) => x.setAttribute('aria-pressed', si)); avisar(si ? 'Guardado en favoritos' : 'Quitado de favoritos'); if (!si && location.pathname === '/favoritos') vistas.favoritos(); }
+  if (d.grupo) { grupo = grupo === d.grupo ? '' : d.grupo; const x = $('.controles').scrollLeft; vistas.catalogo(); $('.controles').scrollLeft = x; $(`[data-grupo="${d.grupo}"]`)?.focus({ preventScroll: true }); }
+  if (d.compartir != null) compartir();
   if (d.renglon != null) { const r = carrito[d.renglon]; r.cantidad = Math.min(20, r.cantidad + +d.paso); if (!r.cantidad) carrito.splice(d.renglon, 1); guardarCarrito(); pintarCarrito(); }
   if (d.quitar != null) { carrito.splice(d.quitar, 1); guardarCarrito(); pintarCarrito(); }
   if (d.cuantos != null) { const o = b.parentElement.querySelector('output'); o.textContent = Math.min(20, Math.max(1, +o.textContent + +d.paso)); }
 });
+async function compartir() {
+  const url = location.origin + location.pathname, title = $('h1', V).textContent;
+  if (navigator.share) { try { await navigator.share({ title, url }); } catch {} return; }
+  try { await navigator.clipboard.writeText(url); avisar('Enlace copiado'); } catch { avisar(url); }
+}
 document.addEventListener('change', (ev) => { if (ev.target.id === 'orden') { orden = ev.target.value; vistas.catalogo(); $('#orden').focus(); } if (ev.target.name === 'talla') $('#falta-talla').hidden = true; });
 document.addEventListener('focusout', (ev) => { if (ev.target.closest?.('#pago .campo') && ev.target.value) revisar(ev.target); });
 document.addEventListener('submit', (ev) => {
@@ -300,6 +301,5 @@ document.addEventListener('submit', (ev) => {
 });
 
 guardarCarrito();
-if (new URLSearchParams(location.search).has('pago') && !location.hash) history.replaceState(null, '', location.pathname + location.search + '#gracias');
-ruta(true);
+ruta({ primera: true });
 if (/[?&]prueba/.test(location.search)) window.__cielo = cielo;

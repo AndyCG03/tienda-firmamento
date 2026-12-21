@@ -13,7 +13,7 @@ export function armarPedido(renglones, datos) {
   for (const r of renglones) {
     const p = datos.productos.find((x) => x.id === r?.id);
     const cantidad = Number(r?.cantidad);
-    if (!p || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > 20) return null;
+    if (!p || p.agotado || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > 20) return null;
     if (p.tallas.length && !p.tallas.includes(r.talla)) return null;
     items.push({ title: p.nombre + (p.tallas.length ? `, talla ${r.talla}` : ''), unit_price: p.precio.toFixed(2), quantity: cantidad });
   }
@@ -59,9 +59,9 @@ export async function POST(request) {
     payer: { email: texto(c.correo) },
     config: {
       online: {
-        success_url: `${sitio}/?pago=listo`,
-        pending_url: `${sitio}/?pago=pendiente`,
-        failure_url: `${sitio}/?pago=fallo`,
+        success_url: `${sitio}/gracias?pago=listo`,
+        pending_url: `${sitio}/gracias?pago=pendiente`,
+        failure_url: `${sitio}/gracias?pago=fallo`,
         auto_return: 'approved',
       },
     },
