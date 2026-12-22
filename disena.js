@@ -1,13 +1,13 @@
 // Estudio para personalizar prendas: imágenes, textos, versículos y símbolos por capas.
 import { e, ico, pesos, tallero } from './piezas.js';
 import { SIMBOLOS, dibujarSimbolo } from './simbolos.js';
-import { U, FUENTES, cargarFuente, imagenes, medir, dibujarCapa, dibujarLado, crearPrenda, luz, poner, traer, registrarImagen, tratar } from './lienzo.js';
+import { U, FUENTES, cargarFuente, imagenes, medir, dibujarCapa, dibujarLado, crearPrenda, crearPrenda2D, luz, poner, traer, registrarImagen, tratar } from './lienzo.js';
 
 const VERSOS = [['Esfuérzate y sé valiente', 'Josué 1:6', 'corona montes ancla'], ['Todo lo puedo en Cristo que me fortalece', 'Filipenses 4:13', 'alas montes llama'], ['Jehová es mi pastor; nada me faltará', 'Salmo 23:1', 'olivo laurel espiga'], ['Levantarán las alas como águilas', 'Isaías 40:31', 'alas montes nube'], ['Yo soy la luz del mundo', 'Juan 8:12', 'amanecer estrella cruzluz'], ['Yo y mi casa serviremos á Jehová', 'Josué 24:15', 'biblia olivo corazon'], ['Dios es amor', '1 Juan 4:8', 'corazon cruz paloma'], ['Grande es tu fidelidad', 'Lamentaciones 3:23', 'amanecer ancla espiga'], ['El gozo de Jehová es vuestra fortaleza', 'Nehemías 8:10', 'corona llama laurel'], ['Estad quietos, y conoced que yo soy Dios', 'Salmo 46:10', 'montes nube olivo'], ['Levántate, resplandece', 'Isaías 60:1', 'amanecer estrella llama'], ['No temas, que yo soy contigo', 'Isaías 41:10', 'ancla alas cruz'], ['Jehová es mi luz y mi salvación', 'Salmo 27:1', 'cruzluz llama estrella'], ['Yo soy el camino, y la verdad, y la vida', 'Juan 14:6', 'cruz cruzluz biblia'], ['Sea la luz', 'Génesis 1:3', 'amanecer estrella gloria'], ['Consumado es', 'Juan 19:30', 'espinas cruz cruzluz']];
 const TINTAS = ['#ffffff', '#17181b', '#17389a', '#a9cbea', '#c9962f', '#f3cf7a', '#a11a2c', '#f08a5d', '#e6a7b7', '#1d4633', '#7fb7a4', '#b7aedd'];
 const PESTANAS = [['prenda', 'Prenda', 'prenda'], ['imagen', 'Imagen', 'imagen'], ['texto', 'Texto', 'texto'], ['verso', 'Versos', 'libro'], ['simbolo', 'Símbolos', 'estrella'], ['plantilla', 'Ideas', 'chispa'], ['capas', 'Capas', 'capas']];
 const DIBUJOS = { prenda: 'M8 4 3 7l2 5 2.5-1V20h9v-9l2.5 1 2-5-5-3c-.8 1.5-2 2.2-4 2.2S8.8 5.5 8 4z', imagen: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5h.01', texto: 'M5 7V5h14v2M12 5v14M9 19h6', libro: 'M12 6.5C10 5 7 4.6 4 5.2V18c3-.6 6-.2 8 1.3 2-1.5 5-1.9 8-1.3V5.2c-3-.6-6-.2-8 1.3zM12 6.5V19', chispa: 'M12 3v5M12 16v5M3 12h5M16 12h5M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18', capas: 'm12 4 9 4.5-9 4.5-9-4.5zM3 12.5 12 17l9-4.5M3 16.5 12 21l9-4.5', deshacer: 'M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3', rehacer: 'm16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3', bajar: 'M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14', lupa: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20.5 20.5M10.5 7.5v6M7.5 10.5h6', ojo: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', candado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', copiar: 'M8 8h12v12H8zM16 8V4H4v12h4', borrar: 'M5 7h14M9.5 7V4h5v3M7 7l1 13h8l1-13', girar: 'M19 12a7 7 0 1 1-2.5-5.4M17 3v4h-4', crecer: 'M14 20h6v-6M20 20 4 4M10 4H4v6', arriba: 'm6 14 6-6 6 6', abajo: 'm6 10 6 6 6-6', centro: 'M12 3v18M6 8h12v8H6z', espejo: 'M12 3v18M9 7 3 17h6zM15 7l6 10h-6z' };
-Object.assign(DIBUJOS, { color: 'M12 3.5s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11zM9 15a3 3 0 0 0 3 3', curva: 'M3.5 17a8.5 8.5 0 0 1 17 0M7 9.5 5.6 7.6M12 7.5V5M17 9.5l1.4-1.9', borde: 'M7 20 11 5h2l4 15M8.6 14.5h6.8', espacio: 'M4 5v14M20 5v14M8 12h8M10 9.5 7.5 12l2.5 2.5M14 9.5l2.5 2.5-2.5 2.5', letra: 'M3.5 18 8 6h1l4.5 12M5.3 14h6.4M20.5 11v7M20.5 14.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', forma: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 4v16', efecto: 'M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16', fondo: 'M4 4h6v6H4zM14 14h6v6h-6zM14 4h6v6M10 20H4v-6', ajuste: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', listo: 'm5 12.5 4.5 4.5L19 7.5', izq: 'm14.5 5-7 7 7 7' });
+Object.assign(DIBUJOS, { cruz: 'M6.5 6.5l11 11M17.5 6.5l-11 11', color: 'M12 3.5s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11zM9 15a3 3 0 0 0 3 3', curva: 'M3.5 17a8.5 8.5 0 0 1 17 0M7 9.5 5.6 7.6M12 7.5V5M17 9.5l1.4-1.9', borde: 'M7 20 11 5h2l4 15M8.6 14.5h6.8', espacio: 'M4 5v14M20 5v14M8 12h8M10 9.5 7.5 12l2.5 2.5M14 9.5l2.5 2.5-2.5 2.5', letra: 'M3.5 18 8 6h1l4.5 12M5.3 14h6.4M20.5 11v7M20.5 14.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', forma: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 4v16', efecto: 'M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16', fondo: 'M4 4h6v6H4zM14 14h6v6h-6zM14 4h6v6M10 20H4v-6', ajuste: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', listo: 'm5 12.5 4.5 4.5L19 7.5', izq: 'm14.5 5-7 7 7 7' });
 // En celular, cada herramienta abre solo sus propios controles
 const HERRAMIENTAS = { txt: [['escribir', 'Texto', 'texto'], ['letra', 'Letra', 'letra'], ['color', 'Color', 'color'], ['acomoda', 'Acomodar', 'centro'], ['curva', 'Curva', 'curva'], ['borde', 'Contorno', 'borde'], ['espacio', 'Espacio', 'espacio']], sim: [['color', 'Color', 'color'], ['acomoda', 'Acomodar', 'centro']], img: [['forma', 'Forma', 'forma'], ['efecto', 'Efecto', 'efecto'], ['fondo', 'Fondo', 'fondo'], ['ajuste', 'Ajustes', 'ajuste'], ['acomoda', 'Acomodar', 'centro']] };
 const d = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DIBUJOS[n]}"/></svg>`;
@@ -29,20 +29,26 @@ export async function montar(V, { personaliza, guias: medidas = {}, tienda, avis
   V.innerHTML = `<div class="estudio"><h1 class="oculto">Diseña tu playera</h1>
     <div class="tope"><a href="/" aria-label="Salir del estudio">${d('izq')}</a><button data-m="deshacer" aria-label="Deshacer">${d('deshacer')}</button><button data-m="rehacer" aria-label="Rehacer">${d('rehacer')}</button></div>
     <section class="mesa" aria-label="Tu prenda"><div class="barra-mesa"><div class="lados" id="lados" role="group" aria-label="Lado de la prenda"></div><div class="mandos"><button data-m="deshacer" aria-label="Deshacer">${d('deshacer')}</button><button data-m="rehacer" aria-label="Rehacer">${d('rehacer')}</button><button data-m="lupa" aria-label="Acercar" aria-pressed="false">${d('lupa')}</button><button data-a="capas" class="solo-movil" aria-label="Ver capas">${d('capas')}</button><button data-m="descargar" aria-label="Descargar vista previa">${d('bajar')}</button></div></div>
-      <div class="escena" id="escena"><canvas id="prenda3" aria-label="Vista previa de tu diseño" role="img"></canvas><div class="area" id="area"><i class="gv"></i><i class="gh"></i></div><div class="caja" id="caja" hidden><button class="tirador tl" data-t="borrar" aria-label="Borrar">${d('borrar')}</button><button class="tirador tr" data-t="girar" aria-label="Girar">${d('girar')}</button><button class="tirador bl" data-t="copiar" aria-label="Duplicar">${d('copiar')}</button><button class="tirador br" data-t="crecer" aria-label="Cambiar tamaño">${d('crecer')}</button></div><div class="invita" id="invita"><p>${matchMedia('(pointer:coarse)').matches ? 'Sube una imagen' : 'Arrastra una imagen aquí'} o elige una idea para empezar</p><button data-a="archivo">${d('imagen')}Subir imagen</button><button data-a="ideas">${d('chispa')}Ver ideas</button></div></div>
+      <div class="escena" id="escena"><canvas id="prenda3" aria-label="Vista previa de tu diseño" role="img"></canvas><div class="area" id="area"><i class="gv"></i><i class="gh"></i></div><div class="caja" id="caja" hidden><button class="tirador tl" data-t="borrar" aria-label="Borrar">${d('cruz')}</button><button class="tirador tr" data-t="girar" aria-label="Girar">${d('girar')}</button><button class="tirador bl" data-t="copiar" aria-label="Duplicar">${d('copiar')}</button><button class="tirador br" data-t="crecer" aria-label="Cambiar tamaño">${d('crecer')}</button></div><div class="invita" id="invita"><p>${matchMedia('(pointer:coarse)').matches ? 'Sube una imagen' : 'Arrastra una imagen aquí'} o elige una idea para empezar</p><button data-a="archivo">${d('imagen')}Subir imagen</button><button data-a="ideas">${d('chispa')}Ver ideas</button></div></div>
       <p class="medida" id="medida" role="status"></p></section>
     <aside class="taller"><div class="pestanas" role="tablist">${PESTANAS.map(([k, t, i]) => `<button role="tab" data-p="${k}" aria-selected="${k === pestana}">${i === 'estrella' ? ico('estrella', 'lleno') : d(i)}<span>${t}</span></button>`).join('')}</div><div class="herramientas" id="herramientas" role="toolbar" aria-label="Editar elemento" hidden></div><button class="asa" id="asa" aria-label="Cerrar panel"></button><div class="panel" id="panel" role="tabpanel"></div>
       <div class="cierre"><div><b id="precio"></b><small id="detalle-precio"></small></div><button class="boton" id="terminar">Elegir talla</button></div></aside>
     <input type="file" id="archivo" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/heic,image/avif,image/gif" multiple hidden><dialog id="revisar" class="cajon" aria-label="Revisa tu diseño"></dialog></div>`;
-  const est = $('.estudio'), mesa = $('.mesa'), lienzo = $('#prenda3'), escena = $('#escena'), caja = $('#caja'), gl = crearPrenda(lienzo), tela = document.createElement('canvas');
+  const est = $('.estudio'), mesa = $('.mesa'), escena = $('#escena'), caja = $('#caja'), tela = document.createElement('canvas');
+  // Si el teléfono retira la memoria gráfica, se cambia a la versión sin ella para que la prenda nunca se quede congelada
+  let lienzo = $('#prenda3'), gl = crearPrenda(lienzo) ?? sinGrafica();
+  function sinGrafica() { const n = lienzo.cloneNode(); lienzo.replaceWith(n); lienzo = n; return crearPrenda2D(n); }
+  const vigilar = lienzo; vigilar.addEventListener('webglcontextlost', () => { if (viva && lienzo === vigilar) { gl = sinGrafica(); pedir(); } });
 
   /* ---------- Dibujo ---------- */
   let pidiendo = 0;
   const pedir = () => { sucio = true; if (!pidiendo && viva) pidiendo = requestAnimationFrame(cuadro); };
   async function cuadro() {
     pidiendo = 0; if (!viva || !sucio) return; sucio = false; const r = escena.getBoundingClientRect(); if (!r.width) return;
+    const con = gl, base = L().base; try { await con.base(base); } catch { return avisar('No se pudo cargar la prenda. Revisa tu conexión.'); }
+    if (!viva || gl !== con || base !== L().base) return pedir(); // cambió mientras cargaba
     const k = Math.min(2, devicePixelRatio || 1), w = Math.round(Math.min(1400, r.width * k)), h = Math.round(w * 1.25); dibujarLado(capas(), L().cm, Math.round(Math.min(1400, Math.max(420, L().area[2] * w * 1.35))), 900, tela);
-    await gl.pintar(L(), doc.color, tela, w, h).catch(() => avisar('No se pudo cargar la prenda. Revisa tu conexión.'));
+    if ((await con.pintar(L(), doc.color, tela, w, h)) === false && gl === con) { gl = sinGrafica(); return pedir(); }
     colocar();
   }
   const px = () => { const r = escena.getBoundingClientRect(), a = L().area; return { r, x: a[0] * r.width, y: a[1] * r.height, k: (a[2] * r.width) / U }; };
@@ -145,7 +151,7 @@ export async function montar(V, { personaliza, guias: medidas = {}, tienda, avis
   }
   function herramientas(c) {
     const h = $('#herramientas'), ver = movil() && !!c; h.hidden = !ver; $('.pestanas').classList.toggle('fuera', ver); if (!ver) { h.dataset.de = ''; return; }
-    if (h.dataset.de !== c.id) { h.dataset.de = c.id; h.innerHTML = `<button data-a="listo" class="hecho">${d('listo')}<span>Listo</span></button><div>${HERRAMIENTAS[c.t].map(([k, t, i]) => `<button data-grupo2="${k}">${d(i)}<span>${t}</span></button>`).join('')}<button data-t="copiar">${d('copiar')}<span>Duplicar</span></button><button data-t="borrar" class="quita">${d('borrar')}<span>Borrar</span></button></div>`; }
+    if (h.dataset.de !== c.id) { h.dataset.de = c.id; h.innerHTML = `<button data-a="listo" class="hecho">${d('listo')}<span>Listo</span></button><div>${HERRAMIENTAS[c.t].map(([k, t, i]) => `<button data-grupo2="${k}">${d(i)}<span>${t}</span></button>`).join('')}<button data-t="copiar">${d('copiar')}<span>Duplicar</span></button></div><button data-t="borrar" class="quita">${d('borrar')}<span>Borrar</span></button>`; }
     h.querySelectorAll('[data-grupo2]').forEach((b) => b.setAttribute('aria-pressed', hoja && b.dataset.grupo2 === grupo));
   }
   async function panel() { await pintarPanel(); if (viva) ajustarHoja(); }
@@ -268,9 +274,10 @@ export async function montar(V, { personaliza, guias: medidas = {}, tienda, avis
 
   /* ---------- Vista previa, archivos y compra ---------- */
   async function maqueta(l, ancho = 1000, fondo = true, D = doc) {
-    const k = document.createElement('canvas'), g = crearPrenda(k), w = ancho, h = Math.round(ancho * 1.25), s = document.createElement('canvas'); s.width = w; s.height = h; const x = s.getContext('2d');
+    let k = document.createElement('canvas'); const g = crearPrenda(k), w = ancho, h = Math.round(ancho * 1.25), s = document.createElement('canvas'); s.width = w; s.height = h; const x = s.getContext('2d');
     if (fondo) { const i = new Image(); i.src = '/img/cielo-vertical.webp'; await i.decode().catch(() => {}); if (i.width) { const m = Math.max(w / i.width, h / i.height); x.drawImage(i, (w - i.width * m) / 2, 0, i.width * m, i.height * m); } }
-    if (g) { await g.pintar(l, D.color, dibujarLado(D.lados[l.id] ?? [], l.cm, 1400, 1400), w, h); x.drawImage(k, 0, 0); k.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); } return s;
+    const dis = dibujarLado(D.lados[l.id] ?? [], l.cm, 1400, 1400); if (!g || (await g.pintar(l, D.color, dis, w, h)) === false) { k = document.createElement('canvas'); await crearPrenda2D(k).pintar(l, D.color, dis, w, h); }
+    x.drawImage(k, 0, 0); g?.soltar?.(); return s;
   }
   const aBlob = (c, t = 'image/webp', q = .95) => new Promise((ok) => c.toBlob(ok, t, q));
   async function descargar() { const b = await aBlob(await maqueta(L(), 1600), 'image/jpeg', .92); entregar(b, `mi-diseno-${lado}.jpg`); }
@@ -293,7 +300,7 @@ export async function montar(V, { personaliza, guias: medidas = {}, tienda, avis
 
   V.classList.add('ancha'); let tRo = 0; const ro = new ResizeObserver(() => { if (!movil()) return pedir(); colocar(); clearTimeout(tRo); tRo = setTimeout(pedir, 90); }); ro.observe(escena); await traerImagenes(doc); medirVentana(); todo(); if (editar) avisar('Aquí está tu diseño, puedes cambiarlo');
   if (vv) { oye(vv, 'resize', medirVentana); oye(vv, 'scroll', medirVentana); } oye(celular, 'change', () => { hoja = false; grupo = ''; est.classList.remove('con-hoja', 'teclado'); $('#panel').inert = false; medirVentana(); todo(); });
-  return () => { viva = false; ro.disconnect(); salidas.forEach((f) => f()); V.removeEventListener('click', alClic); V.removeEventListener('input', alEscribir); V.removeEventListener('change', alCambiar); V.classList.remove('ancha'); clearTimeout(tDibujo); clearTimeout(tEsc); guardarYa(); };
+  return () => { viva = false; gl.soltar?.(); ro.disconnect(); salidas.forEach((f) => f()); V.removeEventListener('click', alClic); V.removeEventListener('input', alEscribir); V.removeEventListener('change', alCambiar); V.classList.remove('ancha'); clearTimeout(tDibujo); clearTimeout(tEsc); guardarYa(); };
 }
 
 /* Archivos listos para imprimir de un diseño guardado: PNG o WebP transparente por lado. */
