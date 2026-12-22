@@ -75,6 +75,15 @@ export function dibujarCapa(x, c, max) {
 export function dibujarLado(capas, cm, ancho, max = 1200, lienzo = document.createElement('canvas')) {
   lienzo.vacio = !capas.some((c) => !c.oculta); lienzo.width = ancho; lienzo.height = Math.round((ancho * cm[1]) / cm[0]); const x = lienzo.getContext('2d'); x.scale(ancho / U, ancho / U); for (const c of capas) dibujarCapa(x, c, max); return lienzo;
 }
+/* Toda la prenda es lienzo. Las medidas siguen en unidades del pecho (0 a 1000), y pueden salirse hacia mangas, hombros o bajo */
+export function zonaDe(l) { const a = l.area, z = l.zona ?? a, e = U / a[2]; return { x: (z[0] - a[0]) * e, y: (z[1] - a[1]) * 1.25 * e, w: z[2] * e, h: z[3] * 1.25 * e }; }
+export function dibujarMarco(capas, m, ancho, max, lienzo = document.createElement('canvas')) {
+  lienzo.vacio = !capas.some((c) => !c.oculta); lienzo.width = ancho; lienzo.height = Math.max(1, Math.round((ancho * m.h) / m.w)); const x = lienzo.getContext('2d'), k = ancho / m.w; x.scale(k, k); x.translate(-m.x, -m.y); for (const c of capas) dibujarCapa(x, c, max); return lienzo;
+}
+export function dibujarPrenda(capas, l, ancho, max, lienzo) {
+  const k = dibujarMarco(capas, zonaDe(l), ancho, max, lienzo); if (!l.hueco || k.vacio) return k;
+  const z = l.zona ?? l.area, x = k.getContext('2d'); x.setTransform(k.width / z[2] / 1000, 0, 0, k.height / z[3] / 1000, (-z[0] / z[2]) * k.width, (-z[1] / z[3]) * k.height); x.globalCompositeOperation = 'destination-out'; x.fill(new Path2D(l.hueco)); return k; // el interior del cuello no lleva dibujo
+}
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const luz = (h) => { const [r, g, b] = rgb(h); return r * .3 + g * .59 + b * .11; };
 
@@ -89,7 +98,7 @@ export function crearPrenda2D(lienzo) {
       for (let i = 0; i < D.data.length; i += 4) { if (!D.data[i + 3]) continue; const S = (D.data[i] / 255) * 1.25, b = m * Math.min(1, Math.max(0, S - .62)); for (let q = 0; q < 3; q++) { const v = S < 1 ? C[q] * S : 1 - (1 - C[q]) * (1 - (S - 1) * .9); D.data[i + q] = (v + b) * 255; G.data[i + q] = Math.min(1, .2 + S * .8) * 255; } G.data[i + 3] = D.data[i + 3]; }
       x.putImageData(D, 0, 0); y.putImageData(G, 0, 0); t = { c, g }; if (teñidas.size > 6) teñidas.clear(); teñidas.set(k, t); }
     if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; } const x = lienzo.getContext('2d'); x.clearRect(0, 0, w, h); x.drawImage(t.c, 0, 0, w, h); if (diseno.vacio) return;
-    const a = lado.area, d = nuevo(diseno.width, diseno.height), z = d.getContext('2d');
+    const a = lado.zona ?? lado.area, d = nuevo(diseno.width, diseno.height), z = d.getContext('2d');
     z.drawImage(t.g, a[0] * W, a[1] * Hh, a[2] * W, a[3] * Hh, 0, 0, d.width, d.height); z.globalCompositeOperation = 'multiply'; z.drawImage(diseno, 0, 0); z.globalCompositeOperation = 'destination-in'; z.drawImage(diseno, 0, 0);
     x.drawImage(d, a[0] * w, a[1] * h, a[2] * w, a[3] * h);
   } };
@@ -102,7 +111,7 @@ float s(vec2 u){return texture2D(B,u).r*1.25;}
 void main(){vec2 u=vec2(v.x,1.-v.y);vec4 b=texture2D(B,u);float a=b.a,S=b.r*1.25;
 vec3 c=S<1.?C*S:1.-(1.-C)*(1.-(S-1.)*.9);c+=(1.-dot(C,vec3(.333)))*clamp(S-.62,0.,1.)*.07;
 vec2 e=vec2(.006,.0048);vec2 g=vec2(s(u+vec2(e.x,0.))-s(u-vec2(e.x,0.)),s(u+vec2(0.,e.y))-s(u-vec2(0.,e.y)));
-vec2 q=(u-A.xy)/A.zw+g*.022;
+vec2 q=(u-A.xy+g*.0062)/A.zw;
 if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 d=texture2D(D,q)*K;float m=mix(1.,S,.8);d.rgb*=min(m,1.06);c=d.rgb+c*(1.-d.a);}
 gl_FragColor=vec4(c*a,a);}`;
 export function crearPrenda(lienzo) {
@@ -119,7 +128,7 @@ export function crearPrenda(lienzo) {
       const t = await base(lado.base); if (gl.isContextLost()) return false; if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; } gl.viewport(0, 0, w, h);
       // Un lienzo vacío no se sube: hay navegadores que lo ignoran y dejan pintado el diseño anterior
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dis); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); if (diseno.vacio) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, diseno); gl.uniform1f(U_.K, diseno.vacio ? 0 : 1);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform3fv(U_.C, rgb(color)); gl.uniform4fv(U_.A, lado.area); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform3fv(U_.C, rgb(color)); gl.uniform4fv(U_.A, lado.zona ?? lado.area); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };
 }

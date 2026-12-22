@@ -186,7 +186,7 @@ const vistas = {
     $('#texto-pedido').textContent = o.texto;
     if (o.disenos?.length) { // sin almacén conectado, el cliente comparte sus archivos de impresión
       const c = document.createElement('div'); c.className = 'disenos'; c.innerHTML = '<h2>Archivos de tu diseño</h2><p>Guárdalos y envíalos junto con tu pedido para que lo imprimamos.</p><p class="muestra">Preparando tus archivos…</p>'; $('#texto-pedido').after(c);
-      import('./disena.js').then(async ({ archivosDe }) => { for (const id of o.disenos) for (const a of await archivosDe(id, personaliza)) { const b = document.createElement('button'); b.className = 'boton claro'; b.textContent = `Guardar ${a.lado} (${id})`; b.onclick = async () => { const f = new File([a.blob], a.nombre, { type: a.blob.type }); if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { return await navigator.share({ files: [f] }); } catch { return; } } const l = document.createElement('a'); l.href = URL.createObjectURL(a.blob); l.download = a.nombre; l.click(); }; c.append(b); } c.querySelector('.muestra')?.remove(); });
+      import('./disena.js').then(async ({ archivosDe }) => { for (const id of o.disenos) for (const a of await archivosDe(id, personaliza)) { const b = document.createElement('button'); b.className = 'boton claro'; b.textContent = `Guardar ${a.lado} (${id})`; b.title = a.medida; b.onclick = async () => { const f = new File([a.blob], a.nombre, { type: a.blob.type }); if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { return await navigator.share({ files: [f] }); } catch { return; } } const l = document.createElement('a'); l.href = URL.createObjectURL(a.blob); l.download = a.nombre; l.click(); }; c.append(b); } c.querySelector('.muestra')?.remove(); });
     }
   },
 };
@@ -212,7 +212,7 @@ async function confirmar(f) {
   const disenos = [...new Set(carrito.map((r) => r.diseno).filter(Boolean))], ligas = [];
   if (disenos.length && almacen) {
     const antes = b.textContent; b.disabled = true; b.textContent = 'Guardando tus diseños…'; $('#fallo').hidden = true;
-    try { const { archivosDe } = await import('./disena.js'); for (const id of disenos) for (const a of await archivosDe(id, personaliza)) { const r = await fetch(`/api/diseno?id=${id}&lado=${a.lado}`, { method: 'POST', headers: { 'content-type': a.blob.type }, body: a.blob }), j = await r.json(); if (!r.ok) throw new Error(j.error); ligas.push(`${id} ${a.lado}: ${j.url}`); } }
+    try { const { archivosDe } = await import('./disena.js'); for (const id of disenos) for (const a of await archivosDe(id, personaliza)) { const r = await fetch(`/api/diseno?id=${id}&lado=${a.lado}`, { method: 'POST', headers: { 'content-type': a.blob.type }, body: a.blob }), j = await r.json(); if (!r.ok) throw new Error(j.error); ligas.push(`${id} ${a.lado} (${a.medida}): ${j.url}`); } }
     catch { b.disabled = false; b.textContent = antes; const p = $('#fallo'); p.textContent = 'No pudimos guardar tus diseños. Revisa tu conexión e intenta de nuevo.'; p.hidden = false; return; }
     b.disabled = false; b.textContent = antes;
   }

@@ -202,14 +202,14 @@
      {
       "id": "frente",
       "nombre": "Frente",
-      "base": "playera-frente",
+      "base": "playera-frente", "zona": [0.07, 0.13, 0.86, 0.738], "hueco": "M405 125L410 145C413 160 425 178 450 190C475 201 530 202 555 189C580 178 592 160 596 145L600 125Z",
       "area": [0.3525, 0.23, 0.295, 0.3056],
       "cm": [34, 44]
      },
      {
       "id": "espalda",
       "nombre": "Espalda",
-      "base": "playera-espalda",
+      "base": "playera-espalda", "zona": [0.058, 0.13, 0.877, 0.738],
       "area": [0.35, 0.196, 0.295, 0.3056],
       "cm": [34, 44]
      }
@@ -226,14 +226,14 @@
      {
       "id": "frente",
       "nombre": "Frente",
-      "base": "sudadera-frente",
+      "base": "sudadera-frente", "zona": [0.085, 0.068, 0.826, 0.846], "hueco": "M344 118C360 108 430 97 500 95C570 96 630 108 643 120C640 140 610 165 583 187L545 212L494 233L455 207L420 183L378 147Z",
       "area": [0.36, 0.376, 0.275, 0.216],
       "cm": [30, 29.5]
      },
      {
       "id": "espalda",
       "nombre": "Espalda",
-      "base": "sudadera-espalda",
+      "base": "sudadera-espalda", "zona": [0.075, 0.11, 0.849, 0.758],
       "area": [0.3525, 0.346, 0.295, 0.302],
       "cm": [34, 43.5]
      }
@@ -249,14 +249,14 @@
      {
       "id": "frente",
       "nombre": "Lado A",
-      "base": "bolsa-frente",
+      "base": "bolsa-frente", "cuerpo": [0.215, 0.44, 0.57, 0.45], "zona": [0.195, 0.062, 0.607, 0.852],
       "area": [0.2875, 0.49, 0.425, 0.358],
       "cm": [27, 28.4]
      },
      {
       "id": "espalda",
       "nombre": "Lado B",
-      "base": "bolsa-frente",
+      "base": "bolsa-frente", "cuerpo": [0.215, 0.44, 0.57, 0.45], "zona": [0.195, 0.062, 0.607, 0.852],
       "area": [0.2875, 0.49, 0.425, 0.358],
       "cm": [27, 28.4]
      }
@@ -272,7 +272,7 @@
      {
       "id": "frente",
       "nombre": "Frente",
-      "base": "gorra-frente",
+      "base": "gorra-frente", "zona": [0.11, 0.19, 0.777, 0.598],
       "area": [0.335, 0.36, 0.33, 0.17],
       "cm": [12, 7.7]
      }
