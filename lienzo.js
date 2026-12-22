@@ -73,7 +73,7 @@ export function dibujarCapa(x, c, max) {
   x.restore();
 }
 export function dibujarLado(capas, cm, ancho, max = 1200, lienzo = document.createElement('canvas')) {
-  lienzo.width = ancho; lienzo.height = Math.round((ancho * cm[1]) / cm[0]); const x = lienzo.getContext('2d'); x.scale(ancho / U, ancho / U); for (const c of capas) dibujarCapa(x, c, max); return lienzo;
+  lienzo.vacio = !capas.some((c) => !c.oculta); lienzo.width = ancho; lienzo.height = Math.round((ancho * cm[1]) / cm[0]); const x = lienzo.getContext('2d'); x.scale(ancho / U, ancho / U); for (const c of capas) dibujarCapa(x, c, max); return lienzo;
 }
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const luz = (h) => { const [r, g, b] = rgb(h); return r * .3 + g * .59 + b * .11; };
@@ -81,16 +81,17 @@ export const luz = (h) => { const [r, g, b] = rgb(h); return r * .3 + g * .59 + 
 /* ---------- Prenda sin WebGL: mismo resultado, calculado por pixel ---------- */
 const fotos = new Map();
 const fotoBase = (n) => { if (!fotos.has(n)) fotos.set(n, new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { fotos.delete(n); mal(new Error('base')); }; i.src = `/img/base-${n}.webp`; })); return fotos.get(n); };
-function crearPrenda2D(lienzo) {
+export function crearPrenda2D(lienzo) {
   const teñidas = new Map(), nuevo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   return { base: fotoBase, async pintar(lado, color, diseno, w, h) {
-    const im = await fotoBase(lado.base), W = Math.min(800, w), Hh = Math.round(W * 1.25), k = [lado.base, color, W].join(); let t = teñidas.get(k);
+    const im = await fotoBase(lado.base), W = Math.min(1000, w), Hh = Math.round(W * 1.25), k = [lado.base, color, W].join(); let t = teñidas.get(k);
     if (!t) { const c = nuevo(W, Hh), g = nuevo(W, Hh), x = c.getContext('2d', { willReadFrequently: true }), y = g.getContext('2d'); x.drawImage(im, 0, 0, W, Hh); const D = x.getImageData(0, 0, W, Hh), G = new ImageData(W, Hh), C = rgb(color), m = (1 - (C[0] + C[1] + C[2]) / 3) * .07;
       for (let i = 0; i < D.data.length; i += 4) { if (!D.data[i + 3]) continue; const S = (D.data[i] / 255) * 1.25, b = m * Math.min(1, Math.max(0, S - .62)); for (let q = 0; q < 3; q++) { const v = S < 1 ? C[q] * S : 1 - (1 - C[q]) * (1 - (S - 1) * .9); D.data[i + q] = (v + b) * 255; G.data[i + q] = Math.min(1, .2 + S * .8) * 255; } G.data[i + 3] = D.data[i + 3]; }
       x.putImageData(D, 0, 0); y.putImageData(G, 0, 0); t = { c, g }; if (teñidas.size > 6) teñidas.clear(); teñidas.set(k, t); }
-    if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; } const x = lienzo.getContext('2d'), a = lado.area, d = nuevo(diseno.width, diseno.height), z = d.getContext('2d');
+    if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; } const x = lienzo.getContext('2d'); x.clearRect(0, 0, w, h); x.drawImage(t.c, 0, 0, w, h); if (diseno.vacio) return;
+    const a = lado.area, d = nuevo(diseno.width, diseno.height), z = d.getContext('2d');
     z.drawImage(t.g, a[0] * W, a[1] * Hh, a[2] * W, a[3] * Hh, 0, 0, d.width, d.height); z.globalCompositeOperation = 'multiply'; z.drawImage(diseno, 0, 0); z.globalCompositeOperation = 'destination-in'; z.drawImage(diseno, 0, 0);
-    x.clearRect(0, 0, w, h); x.drawImage(t.c, 0, 0, w, h); x.drawImage(d, a[0] * w, a[1] * h, a[2] * w, a[3] * h);
+    x.drawImage(d, a[0] * w, a[1] * h, a[2] * w, a[3] * h);
   } };
 }
 
@@ -102,21 +103,22 @@ void main(){vec2 u=vec2(v.x,1.-v.y);vec4 b=texture2D(B,u);float a=b.a,S=b.r*1.25
 vec3 c=S<1.?C*S:1.-(1.-C)*(1.-(S-1.)*.9);c+=(1.-dot(C,vec3(.333)))*clamp(S-.62,0.,1.)*.07;
 vec2 e=vec2(.006,.0048);vec2 g=vec2(s(u+vec2(e.x,0.))-s(u-vec2(e.x,0.)),s(u+vec2(0.,e.y))-s(u-vec2(0.,e.y)));
 vec2 q=(u-A.xy)/A.zw+g*.022;
-if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 d=texture2D(D,q);float m=mix(1.,S,.8);d.rgb*=min(m,1.06);c=d.rgb+c*(1.-d.a);}
+if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 d=texture2D(D,q)*K;float m=mix(1.,S,.8);d.rgb*=min(m,1.06);c=d.rgb+c*(1.-d.a);}
 gl_FragColor=vec4(c*a,a);}`;
 export function crearPrenda(lienzo) {
   const gl = lienzo.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: true }); if (!gl) return crearPrenda2D(lienzo);
   const p = gl.createProgram(); for (const [t, f] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(t); gl.shaderSource(s, f); gl.compileShader(s); gl.attachShader(p, s); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(p)); return null; } gl.useProgram(p);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const l = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
-  const u = (n) => gl.getUniformLocation(p, n), U_ = { B: u('B'), D: u('D'), C: u('C'), A: u('A') }; gl.uniform1i(U_.B, 0); gl.uniform1i(U_.D, 1);
+  const u = (n) => gl.getUniformLocation(p, n), U_ = { B: u('B'), D: u('D'), C: u('C'), A: u('A'), K: u('K') }; gl.uniform1i(U_.B, 0); gl.uniform1i(U_.D, 1);
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
   const bases = new Map(), dis = tex();
   const base = (n) => { if (!bases.has(n)) bases.set(n, new Promise((ok, mal) => { const i = new Image(); i.onload = () => { const t = tex(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); ok(t); }; i.onerror = () => { bases.delete(n); mal(new Error('base')); }; i.src = `/img/base-${n}.webp`; })); return bases.get(n); };
   return {
-    base,
+    base, soltar: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
     async pintar(lado, color, diseno, w, h) {
-      const t = await base(lado.base); if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; } gl.viewport(0, 0, w, h);
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dis); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, diseno);
+      const t = await base(lado.base); if (gl.isContextLost()) return false; if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; } gl.viewport(0, 0, w, h);
+      // Un lienzo vacío no se sube: hay navegadores que lo ignoran y dejan pintado el diseño anterior
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dis); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); if (diseno.vacio) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, diseno); gl.uniform1f(U_.K, diseno.vacio ? 0 : 1);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform3fv(U_.C, rgb(color)); gl.uniform4fv(U_.A, lado.area); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };
